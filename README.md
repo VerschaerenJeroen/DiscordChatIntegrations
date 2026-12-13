@@ -5,6 +5,17 @@ shows up in Discord, and what people say in the channel shows up in game.
 It only needs Fabric Loader: no Fabric API and no other mods. Discord is reached
 through the JDK's own HTTP and WebSocket client.
 
+## Download
+
+Get the jar from the [Releases](https://github.com/VerschaerenJeroen/DiscordChatIntegrations/releases) page
+and put it in the server's `mods` folder. It is not needed on clients.
+
+| Mod version | Minecraft | Fabric Loader | Java |
+|-------------|-----------|---------------|------|
+| 1.0.0       | 26.3      | 0.17.0+       | 25+  |
+
+Versions are written as `<mod version>+mc<Minecraft version>`, e.g. `1.0.0+mc26.3`.
+
 ## What gets relayed
 
 | Minecraft → Discord                                                    | Discord → Minecraft                                                        |
@@ -66,4 +77,14 @@ Requires JDK 25.
 ./gradlew build
 ```
 
-The jar lands in `build/libs/`. `./gradlew runServer` starts a dev server in `run/`.
+The jar lands in `build/libs/`, e.g. `discord-chat-integration-1.0.0+mc26.3.jar`.
+`./gradlew runServer` starts a dev server in `run/`.
+
+## Releasing
+
+`gradle.properties` holds the versions: `mod_version`, `minecraft_version` and `loader_version`.
+The jar's version and the Minecraft version required in `fabric.mod.json` both come from there.
+
+1. Update `gradle.properties` and run `./gradlew build`.
+2. Commit, then tag the commit as `v<mod version>+mc<Minecraft version>`, e.g. `v1.0.0+mc26.3`, and push the tag.
+3. Create a GitHub release from that tag and attach the jar from `build/libs/` (not the `-sources` jar).
