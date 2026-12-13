@@ -163,20 +163,27 @@ The jar lands in `build/libs/`, e.g. `discord-chat-integration-1.0.5+mc26.4.jar`
 `gradle.properties` holds the versions: `mod_version`, `minecraft_version` and `loader_version`.
 The jar's version and the Minecraft version required in `fabric.mod.json` both come from there.
 
-1. Update `mod_version` (and `minecraft_version` if needed) in `gradle.properties`,
-   and add the new version to the table under [Download](#download).
-2. Commit, then create an annotated tag named `v<mod version>+mc<Minecraft version>`. The first line of its message
-   is the title; the rest becomes the release notes:
+To release the branch you are on, run the release script:
 
-   ```sh
-   git tag -a v1.0.4+mc26.3 -m "Discord Chat Integration 1.0.4" -m "- Fixed something
-   - Added something else"
-   ```
+```sh
+./release.sh                # 1.0.5 -> 1.0.6
+./release.sh minor          # 1.0.5 -> 1.1.0 (or major)
+./release.sh --dry-run      # show the new tag and changelog, change nothing
+./release.sh --yes          # push without asking
+```
 
-3. Push the commit and the tag: `git push origin main v1.0.4+mc26.3`.
+It looks at the commits since the branch's last release tag. Commits whose subject starts with `Chore:` are left out;
+if nothing else is left, there is nothing to release and it stops. Otherwise it:
+
+1. bumps `mod_version` in `gradle.properties` and adds the new version to the table under [Download](#download),
+2. runs `./gradlew build`, and undoes the bump if it fails,
+3. commits `Release <version>` and creates the annotated tag `v<mod version>+mc<Minecraft version>`, with one
+   changelog line per commit subject,
+4. asks before pushing the commit and the tag.
 
 The [Release workflow](.github/workflows/release.yml) then checks that the tag matches `gradle.properties`, builds and
-tests the mod, and publishes the GitHub release with the jar attached.
+tests the mod, and publishes the GitHub release with the jar attached. The tag message without its first line becomes
+the release notes.
 
 **Minecraft versions and branches.** `main` is for the newest Minecraft version. Older versions that still get fixes
 have their own branch, such as `mc/26.3`. To release a fix there:
@@ -184,9 +191,7 @@ have their own branch, such as `mc/26.3`. To release a fix there:
 ```sh
 git switch mc/26.3
 git cherry-pick <commit from main>    # adjust if the code differs between versions
-# bump mod_version in gradle.properties, commit, then:
-git tag -a v1.0.5+mc26.3 -m "Discord Chat Integration 1.0.5" -m "- Fixed something"
-git push origin mc/26.3 v1.0.5+mc26.3
+./release.sh
 ```
 
 Releases from `mc/*` branches are not marked as the latest release, so the release for the newest Minecraft version
