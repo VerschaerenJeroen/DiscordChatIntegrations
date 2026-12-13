@@ -30,7 +30,8 @@ and put it in the server's `mods` folder.
 
 | Mod version | Minecraft | Fabric Loader | Java |
 |:-----------:|:---------:|:-------------:|:----:|
-|  **1.0.2**  |   26.3    |    0.17.0+    | 25+  |
+|  **1.0.3**  |   26.3    |    0.17.0+    | 25+  |
+|    1.0.2    |   26.3    |    0.17.0+    | 25+  |
 |    1.0.1    |   26.3    |    0.17.0+    | 25+  |
 |    1.0.0    |   26.3    |    0.17.0+    | 25+  |
 
@@ -39,15 +40,15 @@ and put it in the server's `mods` folder.
 
 ## What gets relayed
 
-#### 🎮 Minecraft → Discord
+#### Minecraft → Discord
 
 - Chat, `/say` and `/me`
 - Joins and leaves, e.g. `[Survival] Steve joined the server`
-- 💀 Deaths<br><sub>follows `showDeathMessages` and team death message visibility</sub>
-- 🏆 Advancements<br><sub>follows `showAdvancementMessages`</sub>
-- ✅ Server start and 🛑 stop
+- Deaths<br><sub>follows `showDeathMessages` and team death message visibility</sub>
+- Advancements<br><sub>follows `showAdvancementMessages`</sub>
+- Server start and stop
 
-#### 💬 Discord → Minecraft
+#### Discord → Minecraft
 
 - Messages in the linked channel, shown in game as<br>`[Discord] <name> message`
 - Mentions and emoji shown as readable text
@@ -145,7 +146,7 @@ Requires **JDK 25**.
 ./gradlew build
 ```
 
-The jar lands in `build/libs/`, e.g. `discord-chat-integration-1.0.2+mc26.3.jar`.
+The jar lands in `build/libs/`, e.g. `discord-chat-integration-1.0.3+mc26.3.jar`.
 `./gradlew runServer` starts a dev server in `run/`.
 
 <details>
