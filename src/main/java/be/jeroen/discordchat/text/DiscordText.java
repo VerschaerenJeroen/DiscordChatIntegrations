@@ -11,7 +11,7 @@ public final class DiscordText {
     private static final Pattern CHANNEL_MENTION = Pattern.compile("<#(\\d+)>");
     private static final Pattern CUSTOM_EMOJI = Pattern.compile("<a?(:\\w+:)\\d+>");
     private static final Pattern TIMESTAMP = Pattern.compile("<t:(-?\\d+)(?::[tTdDfFR])?>");
-    private static final Pattern MARKDOWN = Pattern.compile("([\\\\*_~`|])");
+    private static final Pattern MARKDOWN = Pattern.compile("([\\\\*_~`|\\[\\]()])");
 
     private DiscordText() {
     }

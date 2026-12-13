@@ -2,16 +2,24 @@ package be.jeroen.discordchat.config;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import com.google.gson.Strictness;
+import com.google.gson.stream.JsonReader;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
 import java.io.Reader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.Objects;
 
 public final class ModConfig {
+    private static final Logger LOGGER = LoggerFactory.getLogger("DiscordChat");
     private static final Gson GSON = new GsonBuilder()
             .setPrettyPrinting()
             .disableHtmlEscaping()
@@ -81,12 +89,21 @@ public final class ModConfig {
     }
 
     public static ModConfig load(Path file) throws IOException {
-        ModConfig config = null;
+        JsonObject json = null;
         if (Files.exists(file)) {
             try (Reader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
-                config = GSON.fromJson(reader, ModConfig.class);
+                JsonReader jsonReader = new JsonReader(reader);
+                jsonReader.setStrictness(Strictness.LENIENT);
+                JsonElement root = JsonParser.parseReader(jsonReader);
+                if (root.isJsonObject()) json = root.getAsJsonObject();
+            }
+            if (json != null && LegacyConfigMigration.migrate(json)) {
+                Path backup = file.resolveSibling(file.getFileName() + ".old");
+                Files.copy(file, backup, StandardCopyOption.REPLACE_EXISTING);
+                LOGGER.info("Moved the settings in {} to the new layout; the original is kept as {}", file, backup.getFileName());
             }
         }
+        ModConfig config = json == null ? null : GSON.fromJson(json, ModConfig.class);
         if (config == null) config = new ModConfig();
         config.fillMissing();
         Files.createDirectories(file.getParent());

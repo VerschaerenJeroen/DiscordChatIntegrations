@@ -1,5 +1,6 @@
 package be.jeroen.discordchat.discord;
 
+import be.jeroen.discordchat.text.DiscordText;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -27,6 +28,7 @@ public final class DiscordRest {
     private static final String API = "https://discord.com/api/v10";
     private static final Pattern WEBHOOK_ID = Pattern.compile("/webhooks/(\\d+)/");
     private static final int MAX_CONTENT = 2000;
+    private static final Pattern RESERVED_NAME_WORD = Pattern.compile("(?i)(disc)(ord)|(cl)(yde)");
 
     private final HttpClient http;
     private final String botToken;
@@ -73,7 +75,7 @@ public final class DiscordRest {
 
     public void sendWebhook(String content, String username, String avatarUrl) {
         JsonObject body = baseBody(content);
-        if (username != null && !username.isBlank()) body.addProperty("username", truncate(username, 80));
+        if (username != null && !username.isBlank()) body.addProperty("username", truncate(safeWebhookName(username), 80));
         if (avatarUrl != null && !avatarUrl.isBlank()) body.addProperty("avatar_url", avatarUrl);
         enqueue(webhookUrl, body, false);
     }
@@ -99,12 +101,13 @@ public final class DiscordRest {
 
     private void enqueue(String url, JsonObject body, boolean auth) {
         if (queue.isShutdown()) return;
-        queue.execute(() -> post(url, body.toString(), auth));
+        queue.execute(() -> post(url, body, auth));
     }
 
-    private void post(String url, String json, boolean auth) {
+    private void post(String url, JsonObject body, boolean auth) {
         for (int attempt = 0; attempt < 4; attempt++) {
             try {
+                String json = body.toString();
                 HttpRequest.Builder req = HttpRequest.newBuilder(URI.create(url))
                         .timeout(Duration.ofSeconds(15))
                         .header("Content-Type", "application/json")
@@ -124,6 +127,11 @@ public final class DiscordRest {
                 }
                 if (code >= 500) {
                     Thread.sleep(1000L * (attempt + 1));
+                    continue;
+                }
+                if (code == 400 && body.has("username") && res.body().contains("\"username\"")) {
+                    LOGGER.warn("Discord refused the webhook name \"{}\", sending the message under the default name", body.get("username").getAsString());
+                    body = withNameInContent(body);
                     continue;
                 }
                 if (code >= 400) {
@@ -149,6 +157,22 @@ public final class DiscordRest {
             queue.shutdownNow();
             Thread.currentThread().interrupt();
         }
+    }
+
+    static String safeWebhookName(String name) {
+        String safe = RESERVED_NAME_WORD.matcher(name).replaceAll(m -> m.group(1) != null
+                ? m.group(1) + "\u200B" + m.group(2)
+                : m.group(3) + "\u200B" + m.group(4));
+        return safe.equalsIgnoreCase("everyone") || safe.equalsIgnoreCase("here") ? safe + "\u200B" : safe;
+    }
+
+    private static JsonObject withNameInContent(JsonObject body) {
+        JsonObject copy = body.deepCopy();
+        String name = copy.remove("username").getAsString().replace("\u200B", "");
+        copy.remove("avatar_url");
+        String content = "**" + DiscordText.escapeMarkdown(name) + "**: " + copy.get("content").getAsString();
+        copy.addProperty("content", truncate(content, MAX_CONTENT));
+        return copy;
     }
 
     private static String truncate(String s, int max) {
