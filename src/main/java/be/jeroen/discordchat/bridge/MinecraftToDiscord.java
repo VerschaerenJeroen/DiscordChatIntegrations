@@ -28,10 +28,6 @@ public final class MinecraftToDiscord {
         sendChat(name, avatarUrl(player), message);
     }
 
-    /**
-     * Mojang accounts have random (version 4) UUIDs. Offline-mode servers make up a UUID from the name,
-     * which the skin service does not know, so the skin is looked up by name instead.
-     */
     private static String avatarUrl(ServerPlayer player) {
         UUID uuid = player.getUUID();
         String skinOwner = uuid.version() == MOJANG_ACCOUNT_UUID_VERSION

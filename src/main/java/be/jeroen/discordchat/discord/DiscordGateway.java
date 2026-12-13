@@ -54,12 +54,10 @@ public final class DiscordGateway {
         return ready;
     }
 
-    /** Why the gateway gave up for good, or null while it is connected or still trying. */
     public String failureReason() {
         return failureReason;
     }
 
-    /** The user id of this bot, known once Discord has accepted the connection. */
     public String botUserId() {
         return botUserId;
     }
@@ -70,7 +68,6 @@ public final class DiscordGateway {
             thread.setDaemon(true);
             return thread;
         });
-        // A pending reconnect must not keep the executor alive after stop()
         scheduledExecutor.setExecuteExistingDelayedTasksAfterShutdownPolicy(false);
         scheduledExecutor.setRemoveOnCancelPolicy(true);
         return scheduledExecutor;

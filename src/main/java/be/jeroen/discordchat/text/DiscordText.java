@@ -27,10 +27,6 @@ public final class DiscordText {
         return MARKDOWN.matcher(text).replaceAll("\\\\$1");
     }
 
-    /**
-     * Escapes the Markdown in a chat message for Discord, so players cannot post disguised links or headings.
-     * Links are left as they are: escaping inside them would break them.
-     */
     public static String escapeChatMessage(String text) {
         StringBuilder escapedText = new StringBuilder();
         Matcher linkMatcher = LINK.matcher(text);
@@ -43,7 +39,6 @@ public final class DiscordText {
         return LINE_START_MARKDOWN.matcher(escapedText).replaceFirst("$1\\\\$2");
     }
 
-    /** Shortens text to at most maxLength characters, ending in an ellipsis, without splitting an emoji or other character pair. */
     public static String truncate(String text, int maxLength) {
         if (text.length() <= maxLength) return text;
         int cutIndex = maxLength - 1;

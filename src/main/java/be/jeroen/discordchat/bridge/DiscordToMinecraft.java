@@ -45,8 +45,6 @@ final class DiscordToMinecraft {
         String text = shorten(DiscordText.cleanForMinecraft(DiscordText.fromBridgeMarkup(DiscordText.toReadableText(message))));
         if (text.isBlank()) return null;
         String author = DiscordText.cleanForMinecraft(message.authorName().replace("\u200B", ""));
-        // Another server that shares this bot already starts its messages with its own name.
-        // Other bots always get their name in front, so they cannot pass themselves off as a server.
         boolean fromThisBot = message.webhookId() == null && botUserId != null && botUserId.equals(message.authorId());
         if (fromThisBot && message.content().startsWith("\\[")) return "§7" + text;
         boolean serverEvent = author.startsWith("[") && author.endsWith("]");
