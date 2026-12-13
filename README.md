@@ -190,6 +190,15 @@ git push origin mc/26.3 v1.0.5+mc26.3
 Releases from `mc/*` branches are not marked as the latest release, so the release for the newest Minecraft version
 stays at the top.
 
+**Publishing to Modrinth.** The Release workflow also uploads each release to Modrinth once it is set up:
+
+1. Create the project on Modrinth (the page text is in [`docs/modrinth.md`](docs/modrinth.md)) and copy its project ID.
+2. Create a personal access token at <https://modrinth.com/settings/pats> with the *Create versions* scope.
+3. In the GitHub repository, under *Settings → Secrets and variables → Actions*, add the token as the secret
+   `MODRINTH_TOKEN` and the project ID as the variable `MODRINTH_PROJECT_ID`.
+
+Until both are set, releases are only published on GitHub.
+
 </details>
 
 ## License

@@ -63,7 +63,8 @@ jobs:
           LATEST: ${{ steps.version.outputs.latest }}
         run: |
           # Release notes: the tag message without its first line (the title), then the requirements
-          git for-each-ref --format='%(contents:body)' "refs/tags/${GITHUB_REF_NAME}" > notes.md
+          git for-each-ref --format='%(contents:body)' "refs/tags/${GITHUB_REF_NAME}" > changelog.md
+          cp changelog.md notes.md
           cat >> notes.md <<EOF
 
           **Requirements**
@@ -80,3 +81,57 @@ jobs:
             --generate-notes \
             --latest="$LATEST" \
             --verify-tag
+
+      - name: Upload to Modrinth
+        # Skipped until the MODRINTH_TOKEN secret and the MODRINTH_PROJECT_ID variable are set in the repository
+        env:
+          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+          MODRINTH_PROJECT_ID: ${{ vars.MODRINTH_PROJECT_ID }}
+          MOD_VERSION: ${{ steps.version.outputs.mod_version }}
+          MINECRAFT_VERSION: ${{ steps.version.outputs.minecraft_version }}
+        run: |
+          if [ -z "$MODRINTH_TOKEN" ] || [ -z "$MODRINTH_PROJECT_ID" ]; then
+            echo "::notice::Modrinth upload skipped: set the MODRINTH_TOKEN secret and the MODRINTH_PROJECT_ID variable to enable it"
+            exit 0
+          fi
+          user_agent="VerschaerenJeroen/DiscordChatIntegrations/${MOD_VERSION} (release workflow)"
+          # fabric.mod.json asks for ~MAJOR.MINOR, so list every released MAJOR.MINOR.x that Modrinth knows
+          curl -sf -A "$user_agent" https://api.modrinth.com/v2/tag/game_version > game_versions.json
+          python3 - <<'PYTHON'
+          import json, os, re
+          minecraft_version = os.environ["MINECRAFT_VERSION"]
+          major_minor = ".".join(minecraft_version.split(".")[:2])
+          pattern = re.compile(re.escape(major_minor) + r"(\.\d+)?$")
+          known = json.load(open("game_versions.json"))
+          game_versions = sorted({tag["version"] for tag in known
+                                  if tag["version_type"] == "release" and pattern.match(tag["version"])}
+                                 | {minecraft_version})
+          changelog = open("changelog.md", encoding="utf-8").read().strip() or "See the GitHub release for details."
+          data = {
+              "project_id": os.environ["MODRINTH_PROJECT_ID"],
+              "name": f"{os.environ['MOD_VERSION']} for Minecraft {minecraft_version}",
+              "version_number": f"{os.environ['MOD_VERSION']}+mc{minecraft_version}",
+              "changelog": changelog,
+              "dependencies": [],
+              "game_versions": game_versions,
+              "version_type": "release",
+              "loaders": ["fabric"],
+              "featured": False,
+              "status": "listed",
+              "file_parts": ["file"],
+              "primary_file": "file",
+          }
+          json.dump(data, open("modrinth.json", "w", encoding="utf-8"))
+          print("Minecraft versions on Modrinth:", ", ".join(game_versions))
+          PYTHON
+          jar="build/libs/discord-chat-integration-${MOD_VERSION}+mc${MINECRAFT_VERSION}.jar"
+          status=$(curl -s -o response.json -w '%{http_code}' -A "$user_agent" \
+            -H "Authorization: $MODRINTH_TOKEN" \
+            --form-string "data=$(cat modrinth.json)" \
+            -F "file=@${jar};type=application/java-archive" \
+            https://api.modrinth.com/v2/version)
+          if [ "$status" != "200" ]; then
+            echo "::error::Modrinth refused the upload (HTTP $status): $(cat response.json)"
+            exit 1
+          fi
+          echo "Uploaded to Modrinth"
