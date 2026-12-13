@@ -31,7 +31,8 @@ and put it in the server's `mods` folder.
 
 | Mod version | Minecraft | Fabric Loader | Java |
 |:-----------:|:---------:|:-------------:|:----:|
-|  **1.0.3**  |   26.3    |    0.17.0+    | 25+  |
+|  **1.0.4**  |   26.3    |    0.17.0+    | 25+  |
+|    1.0.3    |   26.3    |    0.17.0+    | 25+  |
 |    1.0.2    |   26.3    |    0.17.0+    | 25+  |
 |    1.0.1    |   26.3    |    0.17.0+    | 25+  |
 |    1.0.0    |   26.3    |    0.17.0+    | 25+  |
@@ -147,7 +148,7 @@ Requires **JDK 25**.
 ./gradlew build
 ```
 
-The jar lands in `build/libs/`, e.g. `discord-chat-integration-1.0.3+mc26.3.jar`.
+The jar lands in `build/libs/`, e.g. `discord-chat-integration-1.0.4+mc26.3.jar`.
 `./gradlew runServer` starts a dev server in `run/`.
 `./gradlew test` runs the unit tests; `build` runs them too.
 
