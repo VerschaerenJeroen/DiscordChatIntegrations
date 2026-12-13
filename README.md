@@ -4,7 +4,7 @@
 What players say in game shows up in Discord, and what people say in Discord shows up in game.
 
 [![Build](https://github.com/VerschaerenJeroen/DiscordChatIntegrations/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/VerschaerenJeroen/DiscordChatIntegrations/actions/workflows/build.yml)
-![Minecraft 26.3](https://img.shields.io/badge/Minecraft-26.3-62B47A?style=flat-square)
+![Minecraft 26.4 | 26.3](https://img.shields.io/badge/Minecraft-26.4_%7C_26.3-62B47A?style=flat-square)
 ![Fabric Loader 0.17.0+](https://img.shields.io/badge/Fabric_Loader-0.17.0+-DBD0B4?style=flat-square)
 ![Java 25](https://img.shields.io/badge/Java-25-E76F00?style=flat-square)
 ![Server-side only](https://img.shields.io/badge/side-server_only-5865F2?style=flat-square)
@@ -27,11 +27,12 @@ What players say in game shows up in Discord, and what people say in Discord sho
 ## Download
 
 Get the jar from the [**Releases**](https://github.com/VerschaerenJeroen/DiscordChatIntegrations/releases) page
-and put it in the server's `mods` folder.
+and put it in the server's `mods` folder. Pick the newest version for your Minecraft version.
 
 | Mod version | Minecraft | Fabric Loader | Java |
 |:-----------:|:---------:|:-------------:|:----:|
-|  **1.0.4**  |   26.3    |    0.17.0+    | 25+  |
+|  **1.0.4**  | **26.4**  |    0.17.0+    | 25+  |
+|  **1.0.4**  | **26.3**  |    0.17.0+    | 25+  |
 |    1.0.3    |   26.3    |    0.17.0+    | 25+  |
 |    1.0.2    |   26.3    |    0.17.0+    | 25+  |
 |    1.0.1    |   26.3    |    0.17.0+    | 25+  |
@@ -148,7 +149,7 @@ Requires **JDK 25**.
 ./gradlew build
 ```
 
-The jar lands in `build/libs/`, e.g. `discord-chat-integration-1.0.4+mc26.3.jar`.
+The jar lands in `build/libs/`, e.g. `discord-chat-integration-1.0.4+mc26.4.jar`.
 `./gradlew runServer` starts a dev server in `run/`.
 `./gradlew test` runs the unit tests; `build` runs them too.
 
@@ -174,6 +175,20 @@ The jar's version and the Minecraft version required in `fabric.mod.json` both c
 
 The [Release workflow](.github/workflows/release.yml) then checks that the tag matches `gradle.properties`, builds and
 tests the mod, and publishes the GitHub release with the jar attached.
+
+**Minecraft versions and branches.** `main` is for the newest Minecraft version. Older versions that still get fixes
+have their own branch, such as `mc/26.3`. To release a fix there:
+
+```sh
+git switch mc/26.3
+git cherry-pick <commit from main>    # adjust if the code differs between versions
+# bump mod_version in gradle.properties, commit, then:
+git tag -a v1.0.5+mc26.3 -m "Discord Chat Integration 1.0.5" -m "- Fixed something"
+git push origin mc/26.3 v1.0.5+mc26.3
+```
+
+Releases from `mc/*` branches are not marked as the latest release, so the release for the newest Minecraft version
+stays at the top.
 
 </details>
 

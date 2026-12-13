@@ -2,6 +2,7 @@ package be.jeroen.discordchat.command;
 
 import be.jeroen.discordchat.DiscordChat;
 import com.mojang.brigadier.CommandDispatcher;
+import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
@@ -12,7 +13,7 @@ public final class DiscordChatCommand {
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("discordchat")
-                .requires(Commands.hasPermission(Commands.LEVEL_ADMINS))
+                .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_ADMINS))
                 .then(Commands.literal("reload").executes(context -> {
                     CommandSourceStack source = context.getSource();
                     Thread.ofVirtual().name("DiscordChat-Reload").start(() -> {
