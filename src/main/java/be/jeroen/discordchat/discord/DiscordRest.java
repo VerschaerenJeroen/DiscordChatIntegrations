@@ -4,6 +4,7 @@ import be.jeroen.discordchat.text.DiscordText;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import net.fabricmc.loader.api.FabricLoader;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -16,10 +17,11 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -29,6 +31,9 @@ public final class DiscordRest {
     private static final Pattern WEBHOOK_ID = Pattern.compile("/webhooks/(\\d+)/");
     private static final int MAX_CONTENT_LENGTH = 2000;
     private static final int REMEMBERED_NONCES = 200;
+    private static final int MAX_QUEUED_MESSAGES = 100;
+    private static final String REPOSITORY_URL = "https://github.com/VerschaerenJeroen/DiscordChatIntegrations";
+    private static final String USER_AGENT = "DiscordBot (" + REPOSITORY_URL + ", " + modVersion() + ") DiscordChatIntegration";
     private static final int MAX_USERNAME_LENGTH = 80;
     private static final Pattern RESERVED_NAME_WORD = Pattern.compile("(?i)(disc)(ord)|(cl)(yde)");
 
@@ -37,11 +42,19 @@ public final class DiscordRest {
     private final String channelId;
     private final String webhookUrl;
     private final String webhookId;
-    private final ExecutorService queue = Executors.newSingleThreadExecutor(runnable -> {
-        Thread thread = new Thread(runnable, "DiscordChat-Sender");
-        thread.setDaemon(true);
-        return thread;
-    });
+    private final AtomicBoolean droppingMessages = new AtomicBoolean();
+    private final ThreadPoolExecutor queue = new ThreadPoolExecutor(1, 1, 0L, TimeUnit.MILLISECONDS,
+            new LinkedBlockingQueue<>(MAX_QUEUED_MESSAGES),
+            runnable -> {
+                Thread thread = new Thread(runnable, "DiscordChat-Sender");
+                thread.setDaemon(true);
+                return thread;
+            },
+            (rejectedTask, executor) -> {
+                if (!executor.isShutdown() && droppingMessages.compareAndSet(false, true)) {
+                    LOGGER.warn("Discord cannot keep up with the messages from the server, skipping messages until it catches up");
+                }
+            });
     private final Set<String> sentNonces = Collections.synchronizedSet(Collections.newSetFromMap(new LinkedHashMap<>() {
         @Override
         protected boolean removeEldestEntry(Map.Entry<String, Boolean> eldest) {
@@ -97,12 +110,13 @@ public final class DiscordRest {
     }
 
     private void post(String url, JsonObject body, boolean useBotToken) {
+        if (queue.getQueue().isEmpty()) droppingMessages.set(false);
         for (int attempt = 0; attempt < 4; attempt++) {
             try {
                 HttpRequest.Builder request = HttpRequest.newBuilder(URI.create(url))
                         .timeout(Duration.ofSeconds(15))
                         .header("Content-Type", "application/json")
-                        .header("User-Agent", "DiscordBot (https://fabricmc.net, 1.0) DiscordChatIntegration")
+                        .header("User-Agent", USER_AGENT)
                         .POST(HttpRequest.BodyPublishers.ofString(body.toString()));
                 if (useBotToken) request.header("Authorization", "Bot " + botToken);
                 HttpResponse<String> response = httpClient.send(request.build(), HttpResponse.BodyHandlers.ofString());
@@ -169,6 +183,12 @@ public final class DiscordRest {
     }
 
     private static String truncate(String text, int maxLength) {
-        return text.length() <= maxLength ? text : text.substring(0, maxLength - 1) + "…";
+        return DiscordText.truncate(text, maxLength);
+    }
+
+    private static String modVersion() {
+        return FabricLoader.getInstance().getModContainer("discordchat")
+                .map(container -> container.getMetadata().getVersion().getFriendlyString())
+                .orElse("unknown");
     }
 }

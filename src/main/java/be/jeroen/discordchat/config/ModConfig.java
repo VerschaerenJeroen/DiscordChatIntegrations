@@ -17,6 +17,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.Objects;
+import java.util.regex.Pattern;
 
 public final class ModConfig {
     private static final Logger LOGGER = LoggerFactory.getLogger("DiscordChat");
@@ -25,6 +26,10 @@ public final class ModConfig {
             .disableHtmlEscaping()
             .setStrictness(Strictness.LENIENT)
             .create();
+    private static final Pattern WEBHOOK_URL = Pattern.compile(
+            "https://(?:(?:ptb|canary)\\.)?discord(?:app)?\\.com/api(?:/v\\d+)?/webhooks/\\d+/[\\w-]+(?:\\?[\\w=&-]*)?");
+    private static final Pattern CHANNEL_ID = Pattern.compile("\\d{1,20}");
+    private static final Pattern BOT_TOKEN = Pattern.compile("[\\w.-]+");
 
     public Discord discord = new Discord();
     public String serverName = "";
@@ -48,15 +53,30 @@ public final class ModConfig {
     }
 
     public boolean hasBot() {
-        return !discord.botToken.isBlank() && !discord.channelId.isBlank();
+        return BOT_TOKEN.matcher(discord.botToken).matches() && CHANNEL_ID.matcher(discord.channelId).matches();
     }
 
     public boolean hasWebhook() {
-        return !discord.webhookUrl.isBlank();
+        return WEBHOOK_URL.matcher(discord.webhookUrl).matches();
+    }
+
+    /** Warns about malformed settings. The values themselves are never logged: they are secret. */
+    private void warnAboutInvalidSettings(Path file) {
+        if (!discord.webhookUrl.isEmpty() && !hasWebhook()) {
+            LOGGER.warn("discord.webhookUrl in {} is not a Discord webhook URL, so it is not used. "
+                    + "Copy it again from Edit Channel > Integrations > Webhooks", file);
+        }
+        if (!discord.channelId.isEmpty() && !CHANNEL_ID.matcher(discord.channelId).matches()) {
+            LOGGER.warn("discord.channelId in {} should only contain digits, so the bot is not used", file);
+        }
+        if (!discord.botToken.isEmpty() && !BOT_TOKEN.matcher(discord.botToken).matches()) {
+            LOGGER.warn("discord.botToken in {} contains characters a bot token cannot have, so the bot is not used", file);
+        }
     }
 
     public static ModConfig load(Path file) throws IOException {
         JsonObject json = null;
+        boolean migrated = false;
         if (Files.exists(file)) {
             try (Reader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
                 JsonReader jsonReader = new JsonReader(reader);
@@ -64,7 +84,8 @@ public final class ModConfig {
                 JsonElement root = JsonParser.parseReader(jsonReader);
                 if (root.isJsonObject()) json = root.getAsJsonObject();
             }
-            if (json != null && LegacyConfigMigration.migrate(json)) {
+            migrated = json != null && LegacyConfigMigration.migrate(json);
+            if (migrated) {
                 Path backup = file.resolveSibling(file.getFileName() + ".old");
                 Files.copy(file, backup, StandardCopyOption.REPLACE_EXISTING);
                 LOGGER.info("Moved the settings in {} to the new layout; the original is kept as {}", file, backup.getFileName());
@@ -73,8 +94,12 @@ public final class ModConfig {
         ModConfig config = json == null ? null : GSON.fromJson(json, ModConfig.class);
         if (config == null) config = new ModConfig();
         config.fillMissing();
-        Files.createDirectories(file.getParent());
-        Files.writeString(file, GSON.toJson(config) + System.lineSeparator(), StandardCharsets.UTF_8);
+        config.warnAboutInvalidSettings(file);
+        // Only rewrite the file when something is missing or was moved, so comments in it are kept otherwise
+        if (json == null || migrated || !GSON.toJsonTree(config).equals(json)) {
+            Files.createDirectories(file.getParent());
+            Files.writeString(file, GSON.toJson(config) + System.lineSeparator(), StandardCharsets.UTF_8);
+        }
         return config;
     }
 

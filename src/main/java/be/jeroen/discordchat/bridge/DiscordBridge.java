@@ -49,6 +49,11 @@ public final class DiscordBridge {
         return stopping;
     }
 
+    String botUserId() {
+        DiscordGateway currentGateway = gateway;
+        return currentGateway == null ? null : currentGateway.botUserId();
+    }
+
     public boolean loadConfig() {
         try {
             config = ModConfig.load(configFile);
@@ -89,7 +94,11 @@ public final class DiscordBridge {
             return "Not configured (edit config/discordchat.json, then /discordchat reload)";
         }
         DiscordGateway currentGateway = gateway;
-        String receiving = currentGateway == null ? "off" : currentGateway.isReady() ? "connected" : "connecting / disconnected";
+        String receiving;
+        if (currentGateway == null) receiving = "off";
+        else if (currentGateway.isReady()) receiving = "connected";
+        else if (currentGateway.failureReason() != null) receiving = "stopped. " + currentGateway.failureReason();
+        else receiving = "connecting / disconnected";
         return "Receiving: " + receiving + " | Sending via: " + (currentConfig.hasWebhook() ? "webhook" : "bot");
     }
 

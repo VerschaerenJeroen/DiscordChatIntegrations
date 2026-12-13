@@ -13,9 +13,8 @@ import java.net.http.WebSocket;
 import java.nio.ByteBuffer;
 import java.time.Duration;
 import java.util.concurrent.CompletionStage;
-import java.util.concurrent.Executors;
-import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.ScheduledThreadPoolExecutor;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
@@ -25,15 +24,12 @@ public final class DiscordGateway {
     private static final String DEFAULT_URL = "wss://gateway.discord.gg";
     private static final String QUERY = "/?v=10&encoding=json";
     private static final int INTENTS = (1 << 9) | (1 << 15);
+    private static final long HELLO_TIMEOUT_SECONDS = 30;
 
     private final HttpClient httpClient;
     private final String token;
     private final Consumer<DiscordMessage> onMessage;
-    private final ScheduledExecutorService executor = Executors.newSingleThreadScheduledExecutor(runnable -> {
-        Thread thread = new Thread(runnable, "DiscordChat-Gateway");
-        thread.setDaemon(true);
-        return thread;
-    });
+    private final ScheduledThreadPoolExecutor executor = createExecutor();
 
     private WebSocket socket;
     private int generation;
@@ -45,6 +41,8 @@ public final class DiscordGateway {
     private int failedAttempts;
     private volatile boolean stopped;
     private volatile boolean ready;
+    private volatile String failureReason;
+    private volatile String botUserId;
 
     public DiscordGateway(HttpClient httpClient, String token, Consumer<DiscordMessage> onMessage) {
         this.httpClient = httpClient;
@@ -54,6 +52,28 @@ public final class DiscordGateway {
 
     public boolean isReady() {
         return ready;
+    }
+
+    /** Why the gateway gave up for good, or null while it is connected or still trying. */
+    public String failureReason() {
+        return failureReason;
+    }
+
+    /** The user id of this bot, known once Discord has accepted the connection. */
+    public String botUserId() {
+        return botUserId;
+    }
+
+    private static ScheduledThreadPoolExecutor createExecutor() {
+        ScheduledThreadPoolExecutor scheduledExecutor = new ScheduledThreadPoolExecutor(1, runnable -> {
+            Thread thread = new Thread(runnable, "DiscordChat-Gateway");
+            thread.setDaemon(true);
+            return thread;
+        });
+        // A pending reconnect must not keep the executor alive after stop()
+        scheduledExecutor.setExecuteExistingDelayedTasksAfterShutdownPolicy(false);
+        scheduledExecutor.setRemoveOnCancelPolicy(true);
+        return scheduledExecutor;
     }
 
     public void start() {
@@ -208,6 +228,7 @@ public final class DiscordGateway {
                 sessionId = data.get("session_id").getAsString();
                 resumeUrl = data.has("resume_gateway_url") ? data.get("resume_gateway_url").getAsString() : null;
                 JsonObject user = data.getAsJsonObject("user");
+                botUserId = user.get("id").getAsString();
                 failedAttempts = 0;
                 ready = true;
                 LOGGER.info("Connected to Discord as {}", user.get("username").getAsString());
@@ -247,6 +268,7 @@ public final class DiscordGateway {
 
     private void fatal(String message) {
         LOGGER.error(message);
+        failureReason = message;
         stopped = true;
         cancelHeartbeat();
     }
@@ -275,10 +297,20 @@ public final class DiscordGateway {
         @Override
         public void onOpen(WebSocket webSocket) {
             executor.execute(() -> {
-                if (listenerGeneration == generation) socket = webSocket;
-                else webSocket.abort();
+                if (listenerGeneration != generation) {
+                    webSocket.abort();
+                    return;
+                }
+                socket = webSocket;
+                executor.schedule(this::reconnectIfNoHello, HELLO_TIMEOUT_SECONDS, TimeUnit.SECONDS);
             });
             webSocket.request(1);
+        }
+
+        private void reconnectIfNoHello() {
+            if (listenerGeneration != generation || heartbeatTask != null) return;
+            LOGGER.warn("Discord did not answer after connecting, reconnecting");
+            scheduleReconnect(true);
         }
 
         @Override
