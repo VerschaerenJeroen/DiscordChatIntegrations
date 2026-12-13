@@ -42,7 +42,7 @@ and put it in the server's `mods` folder.
 #### 🎮 Minecraft → Discord
 
 - Chat, `/say` and `/me`
-- ➡️ Joins and ⬅️ leaves
+- Joins and leaves, e.g. `[Survival] Steve joined the server`
 - 💀 Deaths<br><sub>follows `showDeathMessages` and team death message visibility</sub>
 - 🏆 Advancements<br><sub>follows `showAdvancementMessages`</sub>
 - ✅ Server start and 🛑 stop

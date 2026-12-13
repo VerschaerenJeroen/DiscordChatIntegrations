@@ -56,11 +56,11 @@ public final class MinecraftToDiscord {
     }
 
     public void onJoin(ServerPlayer player) {
-        if (events().joinLeave) sendEvent(":arrow_right: **" + playerName(player) + "** joined the server");
+        if (events().joinLeave) sendEvent(playerName(player) + " joined the server");
     }
 
     public void onLeave(ServerPlayer player) {
-        if (events().joinLeave && !bridge.isStopping()) sendEvent(":arrow_left: **" + playerName(player) + "** left the server");
+        if (events().joinLeave && !bridge.isStopping()) sendEvent(playerName(player) + " left the server");
     }
 
     public void onDeath(ServerPlayer player, Component deathMessage) {
