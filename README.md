@@ -1,5 +1,3 @@
-<div align="center">
-
 # Discord Chat Integration
 
 **Link one Discord channel with your Minecraft server chat.**<br>
@@ -12,8 +10,6 @@ What players say in game shows up in Discord, and what people say in Discord sho
 ![License Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue?style=flat-square)
 
 [Download](#download) · [Setup](#setup) · [Configuration](#configuration) · [Several servers](#several-servers-in-one-channel) · [Building](#building)
-
-</div>
 
 ---
 
@@ -33,20 +29,14 @@ and put it in the server's `mods` folder.
 
 | Mod version | Minecraft | Fabric Loader | Java |
 |:-----------:|:---------:|:-------------:|:----:|
-| **1.0.0**   | 26.3      | 0.17.0+       | 25+  |
+|  **1.0.0**  |   26.3    |    0.17.0+    | 25+  |
 
 > [!NOTE]
 > Versions are written as `<mod version>+mc<Minecraft version>`, e.g. `1.0.0+mc26.3`.
 
 ## What gets relayed
 
-<table>
-<tr>
-<th width="50%">🎮 Minecraft → Discord</th>
-<th width="50%">💬 Discord → Minecraft</th>
-</tr>
-<tr valign="top">
-<td>
+#### 🎮 Minecraft → Discord
 
 - Chat, `/say` and `/me`
 - ➡️ Joins and ⬅️ leaves
@@ -54,17 +44,12 @@ and put it in the server's `mods` folder.
 - 🏆 Advancements<br><sub>follows `showAdvancementMessages`</sub>
 - ✅ Server start and 🛑 stop
 
-</td>
-<td>
+#### 💬 Discord → Minecraft
 
 - Messages in the linked channel, shown in game as<br>`[Discord] <name> message`
 - Mentions and emoji shown as readable text
 - Attachments and stickers shown as `[file.png]` / `[sticker]`
 - Bot and webhook messages are skipped, unless `serverName` is set
-
-</td>
-</tr>
-</table>
 
 ## Setup
 
@@ -104,16 +89,16 @@ with their defaults. Apply changes with `/discordchat reload`.
 }
 ```
 
-| Option                   | Default | What it does                                                                                     |
-|--------------------------|:-------:|--------------------------------------------------------------------------------------------------|
+| Option                   | Default | What it does                                                                                                           |
+|--------------------------|:-------:|------------------------------------------------------------------------------------------------------------------------|
 | `discord.botToken`       |         | Bot token (*Bot* tab of the developer portal). Needed to read the channel. Leave empty to only send through a webhook. |
-| `discord.channelId`      |         | Channel to link (Developer Mode → right-click the channel → *Copy Channel ID*).                  |
-| `discord.webhookUrl`     |         | Webhook in that channel. Chat is then posted under the player's name and skin.                   |
-| `serverName`             |         | Name of this server, e.g. `Survival`. Only needed when several servers share the channel.        |
-| `events.joinLeave`       | `true`  | Post when a player joins or leaves.                                                              |
-| `events.deaths`          | `true`  | Post player deaths.                                                                              |
-| `events.advancements`    | `true`  | Post advancements.                                                                               |
-| `events.serverStartStop` | `true`  | Post when the server starts and stops.                                                           |
+| `discord.channelId`      |         | Channel to link (Developer Mode → right-click the channel → *Copy Channel ID*).                                        |
+| `discord.webhookUrl`     |         | Webhook in that channel. Chat is then posted under the player's name and skin.                                         |
+| `serverName`             |         | Name of this server, e.g. `Survival`. Only needed when several servers share the channel.                              |
+| `events.joinLeave`       | `true`  | Post when a player joins or leaves.                                                                                    |
+| `events.deaths`          | `true`  | Post player deaths.                                                                                                    |
+| `events.advancements`    | `true`  | Post advancements.                                                                                                     |
+| `events.serverStartStop` | `true`  | Post when the server starts and stops.                                                                                 |
 
 > [!CAUTION]
 > Keep your bot token and webhook URL private. Anyone who has them can post as your bot or webhook.
@@ -122,11 +107,11 @@ with their defaults. Apply changes with `/discordchat reload`.
 
 Give each server its own `serverName` (e.g. `Survival`, `Creative`) and, when using webhooks, **its own webhook**.
 
-|                 | What you see                                                                                    |
-|-----------------|-------------------------------------------------------------------------------------------------|
-| **In Discord**  | Everything a server posts starts with its name: `[Creative] Steve: hello`, `[Creative] Steve joined the server` |
-| **In game**     | The other servers' messages show up in gray: `[Creative] Steve: hello`. A server never shows its own messages twice. |
-| **Other bots**  | With `serverName` set, other bots in the channel are shown in game too, as `BotName: message`.   |
+|                | What you see                                                                                                         |
+|----------------|----------------------------------------------------------------------------------------------------------------------|
+| **In Discord** | Everything a server posts starts with its name: `[Creative] Steve: hello`, `[Creative] Steve joined the server`      |
+| **In game**    | The other servers' messages show up in gray: `[Creative] Steve: hello`. A server never shows its own messages twice. |
+| **Other bots** | With `serverName` set, other bots in the channel are shown in game too, as `BotName: message`.                       |
 
 ## Building
 
