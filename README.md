@@ -1,19 +1,22 @@
 # Discord Chat Integration (Fabric 26.3)
 
-A server-side mod that links one Discord channel with your server chat.
+A server-side mod that links one Discord channel with your server chat: what players say in game
+shows up in Discord, and what people say in the channel shows up in game.
 It only needs Fabric Loader: no Fabric API and no other mods. Discord is reached
 through the JDK's own HTTP and WebSocket client.
 
 ## What gets relayed
 
-| Minecraft → Discord | Discord → Minecraft |
-|---|---|
-| Chat, `/say`, `/me` | Messages in the linked channel (mentions and emoji shown as readable text) |
-| Join / leave | Attachments and stickers shown as `[file.png]` / `[sticker]` |
-| Deaths (vanilla text, follows `showDeathMessages`) | `!list` in the channel replies with who is online |
-| Advancements (follows `showAdvancementMessages`) | |
-| Server start / stop | |
+| Minecraft → Discord                                                    | Discord → Minecraft                                                        |
+|------------------------------------------------------------------------|----------------------------------------------------------------------------|
+| Chat, `/say`, `/me`                                                    | Messages in the linked channel (mentions and emoji shown as readable text) |
+| Join / leave                                                           | Attachments and stickers shown as `[file.png]` / `[sticker]`               |
+| Deaths (follows `showDeathMessages` and team death message visibility) |                                                                            |
+| Advancements (follows `showAdvancementMessages`)                       |                                                                            |
+| Server start / stop                                                    |                                                                            |
 
+Messages use fixed formats. Discord messages appear in game as `[Discord] <name> message`.
+Messages from bots and webhooks in the channel are not shown in game, unless `serverName` is set (see below).
 `@everyone`, role and user pings from in-game chat are always blocked.
 
 ## Setup
@@ -24,19 +27,36 @@ through the JDK's own HTTP and WebSocket client.
    *Read Message History* permissions.
 3. (Optional but recommended) Create a webhook in the channel (*Edit Channel → Integrations → Webhooks*).
    Chat is then posted under each player's name with their skin as the avatar.
-4. Start the server once, then fill in `config/discordchat.json`:
-   `botToken`, `channelId`, optionally `webhookUrl` and `serverName`.
+4. Start the server once, then fill in `config/discordchat.json`.
 5. Run `/discordchat reload` (permission level 3), or restart. `/discordchat status` shows the connection.
 
 Only a webhook and no bot token = one-way (Minecraft → Discord only).
 
+## Configuration
+
+`config/discordchat.json` is plain JSON. It is created on first start, and options added by a
+newer version are filled in with their defaults. Apply changes with `/discordchat reload`.
+
+| Option                   | Default | What it does                                                                                                           |
+|--------------------------|---------|------------------------------------------------------------------------------------------------------------------------|
+| `discord.botToken`       |         | Bot token (*Bot* tab of the developer portal). Needed to read the channel. Leave empty to only send through a webhook. |
+| `discord.channelId`      |         | Channel to link (Developer Mode → right-click the channel → *Copy Channel ID*).                                        |
+| `discord.webhookUrl`     |         | Webhook in that channel. Chat is then posted under the player's name and skin.                                         |
+| `serverName`             |         | Name of this server, e.g. `Survival`. Only needed when several servers share the channel; see below.                   |
+| `events.joinLeave`       | `true`  | Post when a player joins or leaves.                                                                                    |
+| `events.deaths`          | `true`  | Post player deaths.                                                                                                    |
+| `events.advancements`    | `true`  | Post advancements.                                                                                                     |
+| `events.serverStartStop` | `true`  | Post when the server starts and stops.                                                                                 |
+
 ## Several servers in one channel
 
-Give each server its own `serverName` (e.g. `Survival`, `Creative`) and **its own webhook**.
-Every message then gets a prefix such as `[Survival] Steve`. With `relayBotMessages: true` (default),
-the chat of the other servers also shows up in game, so the servers can talk to each other.
-Each server skips the messages it sent itself, both with webhooks (by webhook ID) and when
-all servers share one bot token (by message nonce).
+Give each server its own `serverName` (e.g. `Survival`, `Creative`) and, when using webhooks, **its own webhook**.
+
+- In Discord, everything a server posts starts with its name: `[Creative] Steve: hello`,
+  `[Creative] Steve joined the server`.
+- In game, the other servers' messages show up in gray: `[Creative] Steve: hello` on the Survival server.
+  A server never shows its own messages twice.
+- With `serverName` set, other bots in the channel are shown in game too, as `BotName: message`.
 
 ## Building
 
