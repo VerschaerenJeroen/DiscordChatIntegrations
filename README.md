@@ -148,6 +148,7 @@ Requires **JDK 25**.
 
 The jar lands in `build/libs/`, e.g. `discord-chat-integration-1.0.3+mc26.3.jar`.
 `./gradlew runServer` starts a dev server in `run/`.
+`./gradlew test` runs the unit tests; `build` runs them too.
 
 <details>
 <summary><b>Releasing a new version</b></summary>

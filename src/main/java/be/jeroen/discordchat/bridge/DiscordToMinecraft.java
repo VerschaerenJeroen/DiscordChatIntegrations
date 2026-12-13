@@ -35,13 +35,13 @@ final class DiscordToMinecraft {
         server.execute(() -> server.getPlayerList().broadcastSystemMessage(component, false));
     }
 
-    private static String discordUserLine(DiscordMessage message) {
+    static String discordUserLine(DiscordMessage message) {
         String text = shorten(DiscordText.cleanForMinecraft(DiscordText.toReadableText(message)));
         if (text.isBlank()) return null;
         return "§9[Discord] §f<" + DiscordText.cleanForMinecraft(message.authorName()) + "> " + text;
     }
 
-    private static String otherServerLine(DiscordMessage message, String botUserId) {
+    static String otherServerLine(DiscordMessage message, String botUserId) {
         String text = shorten(DiscordText.cleanForMinecraft(DiscordText.fromBridgeMarkup(DiscordText.toReadableText(message))));
         if (text.isBlank()) return null;
         String author = DiscordText.cleanForMinecraft(message.authorName().replace("\u200B", ""));
