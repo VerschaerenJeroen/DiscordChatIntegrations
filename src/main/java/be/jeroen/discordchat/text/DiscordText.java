@@ -13,6 +13,9 @@ public final class DiscordText {
     private static final Pattern TIMESTAMP = Pattern.compile("<t:(-?\\d+)(?::[tTdDfFR])?>");
     private static final Pattern LINE_BREAKS = Pattern.compile("[\\r\\n\\t\\u2028\\u2029]+");
     private static final Pattern UNSAFE_CHARS = Pattern.compile("[\\p{Cc}\\u061C\\u200E\\u200F\\u202A-\\u202E\\u2066-\\u2069]");
+    private static final Pattern EVENT_EMOJI = Pattern.compile(":(arrow_right|arrow_left|skull|medal|white_check_mark|octagonal_sign): ?");
+    private static final Pattern BOLD = Pattern.compile("(?<!\\\\)\\*\\*");
+    private static final Pattern ESCAPED_MARKDOWN = Pattern.compile("\\\\([\\\\*_~`|\\[\\]()])");
     private static final Pattern MARKDOWN = Pattern.compile("([\\\\*_~`|\\[\\]()])");
 
     private DiscordText() {
@@ -20,6 +23,12 @@ public final class DiscordText {
 
     public static String escapeMarkdown(String text) {
         return MARKDOWN.matcher(text).replaceAll("\\\\$1");
+    }
+
+    public static String fromBridgeMarkup(String text) {
+        String withoutEmoji = EVENT_EMOJI.matcher(text).replaceAll("");
+        String withoutBold = BOLD.matcher(withoutEmoji).replaceAll("");
+        return ESCAPED_MARKDOWN.matcher(withoutBold).replaceAll("$1");
     }
 
     public static String cleanForMinecraft(String text) {

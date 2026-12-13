@@ -90,26 +90,23 @@ public final class DiscordBridge {
         }
         DiscordGateway currentGateway = gateway;
         String receiving = currentGateway == null ? "off" : currentGateway.isReady() ? "connected" : "connecting / disconnected";
-        StringBuilder status = new StringBuilder("Receiving: ").append(receiving)
-                .append(" | Sending via: ").append(currentConfig.hasWebhook() ? "webhook" : "bot");
-        if (!currentConfig.serverName.isBlank()) status.append(" | Server name: ").append(currentConfig.serverName);
-        return status.toString();
+        return "Receiving: " + receiving + " | Sending via: " + (currentConfig.hasWebhook() ? "webhook" : "bot");
     }
 
     private synchronized void connect() {
         if (stopping || server == null) return;
         ModConfig currentConfig = config;
         if (!currentConfig.hasBot() && !currentConfig.hasWebhook()) {
-            LOGGER.warn("Discord Chat Integration is not set up yet: fill in {}", configFile);
+            LOGGER.warn("Discord Chat Integration is not set up yet: fill in {}, then run /discordchat reload", configFile);
             return;
         }
         ModConfig.Discord discord = currentConfig.discord;
         rest = new DiscordRest(HTTP_CLIENT, discord.botToken, discord.channelId, discord.webhookUrl);
-        if (!currentConfig.hasBot()) {
-            LOGGER.info("No bot token/channel configured: only sending to Discord through the webhook");
-        } else if (currentConfig.toMinecraft.enabled) {
+        if (currentConfig.hasBot()) {
             gateway = new DiscordGateway(HTTP_CLIENT, discord.botToken, toMinecraft::onMessage);
             gateway.start();
+        } else {
+            LOGGER.info("No bot token/channel configured: only sending to Discord through the webhook");
         }
     }
 

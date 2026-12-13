@@ -28,6 +28,7 @@ public final class DiscordRest {
     private static final String API_URL = "https://discord.com/api/v10";
     private static final Pattern WEBHOOK_ID = Pattern.compile("/webhooks/(\\d+)/");
     private static final int MAX_CONTENT_LENGTH = 2000;
+    private static final int REMEMBERED_NONCES = 200;
     private static final int MAX_USERNAME_LENGTH = 80;
     private static final Pattern RESERVED_NAME_WORD = Pattern.compile("(?i)(disc)(ord)|(cl)(yde)");
 
@@ -41,11 +42,10 @@ public final class DiscordRest {
         thread.setDaemon(true);
         return thread;
     });
-
     private final Set<String> sentNonces = Collections.synchronizedSet(Collections.newSetFromMap(new LinkedHashMap<>() {
         @Override
         protected boolean removeEldestEntry(Map.Entry<String, Boolean> eldest) {
-            return size() > 200;
+            return size() > REMEMBERED_NONCES;
         }
     }));
 
@@ -58,20 +58,9 @@ public final class DiscordRest {
         this.webhookId = webhookIdMatcher.find() ? webhookIdMatcher.group(1) : null;
     }
 
-    public String webhookId() {
-        return webhookId;
-    }
-
-    public boolean isOwnNonce(String nonce) {
-        return nonce != null && sentNonces.contains(nonce);
-    }
-
-    public void send(String content, String username, String avatarUrl) {
-        if (!webhookUrl.isEmpty()) {
-            sendWebhook(content, username, avatarUrl);
-        } else {
-            sendAsBot(content);
-        }
+    public boolean isOwnMessage(String messageWebhookId, String messageNonce) {
+        if (messageWebhookId != null && messageWebhookId.equals(webhookId)) return true;
+        return messageNonce != null && sentNonces.contains(messageNonce);
     }
 
     public void sendWebhook(String content, String username, String avatarUrl) {

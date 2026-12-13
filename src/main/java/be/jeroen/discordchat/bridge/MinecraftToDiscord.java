@@ -2,7 +2,6 @@ package be.jeroen.discordchat.bridge;
 
 import be.jeroen.discordchat.config.ModConfig;
 import be.jeroen.discordchat.discord.DiscordRest;
-import be.jeroen.discordchat.text.Placeholders;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.scores.Team;
@@ -10,6 +9,8 @@ import net.minecraft.world.scores.Team;
 import static be.jeroen.discordchat.text.DiscordText.escapeMarkdown;
 
 public final class MinecraftToDiscord {
+    private static final String AVATAR_URL = "https://mc-heads.net/avatar/%s/128";
+
     private final DiscordBridge bridge;
 
     MinecraftToDiscord(DiscordBridge bridge) {
@@ -17,86 +18,73 @@ public final class MinecraftToDiscord {
     }
 
     public void onChat(ServerPlayer player, String message) {
-        ModConfig config = bridge.config();
-        DiscordRest rest = bridge.rest();
-        if (rest == null || !config.toDiscord.chat || message.isBlank()) return;
         String name = player.getName().getString();
-        String uuid = player.getUUID().toString();
-        if (config.hasWebhook()) {
-            Placeholders plainPlaceholders = Placeholders.of(config).player(name, uuid);
-            rest.sendWebhook(message,
-                    plainPlaceholders.apply(config.toDiscord.webhook.playerUsername),
-                    plainPlaceholders.apply(config.toDiscord.webhook.playerAvatarUrl));
-        } else {
-            rest.sendAsBot(Placeholders.of(config)
-                    .player(escapeMarkdown(name), uuid)
-                    .message(message)
-                    .apply(config.toDiscord.formats.chat));
-        }
+        sendChat(name, AVATAR_URL.formatted(player.getUUID()), message);
     }
 
     public void onCommandChat(String senderName, String message) {
-        ModConfig config = bridge.config();
+        sendChat(senderName, null, message);
+    }
+
+    private void sendChat(String senderName, String avatarUrl, String message) {
         DiscordRest rest = bridge.rest();
-        if (rest == null || !config.toDiscord.chat || message.isBlank()) return;
+        if (rest == null || message.isBlank()) return;
+        ModConfig config = bridge.config();
         if (config.hasWebhook()) {
-            Placeholders plainPlaceholders = Placeholders.of(config).player(senderName, "");
-            rest.sendWebhook(message,
-                    plainPlaceholders.apply(config.toDiscord.webhook.playerUsername),
-                    plainPlaceholders.apply(config.toDiscord.webhook.serverAvatarUrl));
+            rest.sendWebhook(message, serverPrefix(config) + senderName, avatarUrl);
         } else {
-            rest.sendAsBot(Placeholders.of(config)
-                    .player(escapeMarkdown(senderName), "")
-                    .message(message)
-                    .apply(config.toDiscord.formats.chat));
+            rest.sendAsBot(escapeMarkdown(serverPrefix(config)) + "**" + escapeMarkdown(senderName) + "**: " + message);
         }
     }
 
     public void onJoin(ServerPlayer player) {
-        ModConfig config = bridge.config();
-        if (config.toDiscord.joinLeave) sendEvent(config, config.toDiscord.formats.join, player, null);
+        if (events().joinLeave) sendEvent(":arrow_right: **" + playerName(player) + "** joined the server");
     }
 
     public void onLeave(ServerPlayer player) {
-        ModConfig config = bridge.config();
-        if (config.toDiscord.joinLeave && !bridge.isStopping()) sendEvent(config, config.toDiscord.formats.leave, player, null);
+        if (events().joinLeave && !bridge.isStopping()) sendEvent(":arrow_left: **" + playerName(player) + "** left the server");
     }
 
     public void onDeath(ServerPlayer player, Component deathMessage) {
-        ModConfig config = bridge.config();
-        if (!config.toDiscord.deaths) return;
+        if (!events().deaths) return;
         Team team = player.getTeam();
         if (team != null && team.getDeathMessageVisibility() != Team.Visibility.ALWAYS) return;
-        sendEvent(config, config.toDiscord.formats.death, player, deathMessage.getString());
+        sendEvent(":skull: " + escapeMarkdown(deathMessage.getString()));
     }
 
     public void onAdvancement(ServerPlayer player, Component announcement) {
-        ModConfig config = bridge.config();
-        if (config.toDiscord.advancements) sendEvent(config, config.toDiscord.formats.advancement, player, announcement.getString());
+        if (events().advancements) sendEvent(":medal: " + escapeMarkdown(announcement.getString()));
     }
 
     void onServerStarted() {
-        ModConfig config = bridge.config();
-        if (config.toDiscord.serverStartStop) sendEvent(config, config.toDiscord.formats.serverStarted, null, null);
+        if (events().serverStartStop) sendEvent(":white_check_mark: Server started");
     }
 
     void onServerStopped() {
-        ModConfig config = bridge.config();
-        if (config.toDiscord.serverStartStop) sendEvent(config, config.toDiscord.formats.serverStopped, null, null);
+        if (events().serverStartStop) sendEvent(":octagonal_sign: Server stopped");
     }
 
-    private void sendEvent(ModConfig config, String format, ServerPlayer player, String message) {
+    private ModConfig.Events events() {
+        return bridge.config().events;
+    }
+
+    private static String playerName(ServerPlayer player) {
+        return escapeMarkdown(player.getName().getString());
+    }
+
+    private static String serverPrefix(ModConfig config) {
+        return config.hasServerName() ? "[" + config.serverName + "] " : "";
+    }
+
+    private void sendEvent(String content) {
         DiscordRest rest = bridge.rest();
         if (rest == null) return;
-        Placeholders eventPlaceholders = Placeholders.of(config);
-        if (player != null) eventPlaceholders.player(escapeMarkdown(player.getName().getString()), player.getUUID().toString());
-        if (message != null) eventPlaceholders.message(escapeMarkdown(message));
-        String content = eventPlaceholders.apply(format);
-        if (content.isBlank()) return;
-
-        Placeholders serverPlaceholders = Placeholders.of(config);
-        rest.send(content,
-                serverPlaceholders.apply(config.toDiscord.webhook.serverUsername),
-                serverPlaceholders.apply(config.toDiscord.webhook.serverAvatarUrl));
+        ModConfig config = bridge.config();
+        if (config.hasWebhook()) {
+            String webhookUsername = config.hasServerName() ? "[" + config.serverName + "]" : null;
+            rest.sendWebhook(content, webhookUsername, null);
+        } else {
+            rest.sendAsBot(escapeMarkdown(serverPrefix(config)) + content);
+        }
     }
 }

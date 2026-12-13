@@ -28,8 +28,7 @@ public final class ModConfig {
 
     public Discord discord = new Discord();
     public String serverName = "";
-    public ToDiscord toDiscord = new ToDiscord();
-    public ToMinecraft toMinecraft = new ToMinecraft();
+    public Events events = new Events();
 
     public static final class Discord {
         public String botToken = "";
@@ -37,47 +36,15 @@ public final class ModConfig {
         public String webhookUrl = "";
     }
 
-    public static final class ToDiscord {
-        public boolean chat = true;
+    public static final class Events {
         public boolean joinLeave = true;
         public boolean deaths = true;
         public boolean advancements = true;
         public boolean serverStartStop = true;
-        public Formats formats = new Formats();
-        public Webhook webhook = new Webhook();
     }
 
-    public static final class Formats {
-        public String chat = "{prefix}**{player}**: {message}";
-        public String join = "{prefix}:arrow_right: **{player}** joined the server";
-        public String leave = "{prefix}:arrow_left: **{player}** left the server";
-        public String death = "{prefix}:skull: {message}";
-        public String advancement = "{prefix}:medal: {message}";
-        public String serverStarted = "{prefix}:white_check_mark: Server started";
-        public String serverStopped = "{prefix}:octagonal_sign: Server stopped";
-    }
-
-    public static final class Webhook {
-        public String playerUsername = "{prefix}{player}";
-        public String playerAvatarUrl = "https://mc-heads.net/avatar/{uuid}/128";
-        public String serverUsername = "{server}";
-        public String serverAvatarUrl = "";
-    }
-
-    public static final class ToMinecraft {
-        public boolean enabled = true;
-        public boolean relayBotMessages = true;
-        public String format = "§9[Discord] §f<{user}> {message}";
-        public String botFormat = "§9[Discord] §7{user}§f: {message}";
-        public String listCommand = "!list";
-    }
-
-    public String prefix() {
-        return serverName.isBlank() ? "" : "[" + serverName + "] ";
-    }
-
-    public String displayServerName() {
-        return serverName.isBlank() ? "Minecraft" : serverName;
+    public boolean hasServerName() {
+        return !serverName.isBlank();
     }
 
     public boolean hasBot() {
@@ -114,39 +81,10 @@ public final class ModConfig {
     private void fillMissing() {
         ModConfig defaults = new ModConfig();
         discord = Objects.requireNonNullElse(discord, defaults.discord);
-        toDiscord = Objects.requireNonNullElse(toDiscord, defaults.toDiscord);
-        toMinecraft = Objects.requireNonNullElse(toMinecraft, defaults.toMinecraft);
-        toDiscord.formats = Objects.requireNonNullElse(toDiscord.formats, defaults.toDiscord.formats);
-        toDiscord.webhook = Objects.requireNonNullElse(toDiscord.webhook, defaults.toDiscord.webhook);
-        serverName = valueOrDefault(serverName, "").trim();
-
-        discord.botToken = valueOrDefault(discord.botToken, "").trim();
-        discord.channelId = valueOrDefault(discord.channelId, "").trim();
-        discord.webhookUrl = valueOrDefault(discord.webhookUrl, "").trim();
-
-        Formats formats = toDiscord.formats;
-        Formats defaultFormats = defaults.toDiscord.formats;
-        formats.chat = valueOrDefault(formats.chat, defaultFormats.chat);
-        formats.join = valueOrDefault(formats.join, defaultFormats.join);
-        formats.leave = valueOrDefault(formats.leave, defaultFormats.leave);
-        formats.death = valueOrDefault(formats.death, defaultFormats.death);
-        formats.advancement = valueOrDefault(formats.advancement, defaultFormats.advancement);
-        formats.serverStarted = valueOrDefault(formats.serverStarted, defaultFormats.serverStarted);
-        formats.serverStopped = valueOrDefault(formats.serverStopped, defaultFormats.serverStopped);
-
-        Webhook webhook = toDiscord.webhook;
-        Webhook defaultWebhook = defaults.toDiscord.webhook;
-        webhook.playerUsername = valueOrDefault(webhook.playerUsername, defaultWebhook.playerUsername);
-        webhook.playerAvatarUrl = valueOrDefault(webhook.playerAvatarUrl, "");
-        webhook.serverUsername = valueOrDefault(webhook.serverUsername, defaultWebhook.serverUsername);
-        webhook.serverAvatarUrl = valueOrDefault(webhook.serverAvatarUrl, "");
-
-        toMinecraft.format = valueOrDefault(toMinecraft.format, defaults.toMinecraft.format);
-        toMinecraft.botFormat = valueOrDefault(toMinecraft.botFormat, defaults.toMinecraft.botFormat);
-        toMinecraft.listCommand = valueOrDefault(toMinecraft.listCommand, "");
-    }
-
-    private static String valueOrDefault(String value, String defaultValue) {
-        return value != null ? value : defaultValue;
+        events = Objects.requireNonNullElse(events, defaults.events);
+        serverName = Objects.requireNonNullElse(serverName, "").trim();
+        discord.botToken = Objects.requireNonNullElse(discord.botToken, "").trim();
+        discord.channelId = Objects.requireNonNullElse(discord.channelId, "").trim();
+        discord.webhookUrl = Objects.requireNonNullElse(discord.webhookUrl, "").trim();
     }
 }

@@ -233,7 +233,7 @@ public final class DiscordGateway {
         ready = false;
         if (stopped) return;
         switch (code) {
-            case 4004 -> fatal("The bot token is invalid. Check botToken in config/discordchat.json");
+            case 4004 -> fatal("The bot token is invalid. Check discord.botToken in config/discordchat.json");
             case 4013, 4014 -> fatal("Discord refused the intents. Enable the MESSAGE CONTENT intent in the "
                     + "Discord developer portal (Bot tab > Privileged Gateway Intents)");
             case 4010, 4011, 4012 -> fatal("Discord closed the connection (" + code + " " + reason + ")");
