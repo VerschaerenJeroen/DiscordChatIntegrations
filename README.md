@@ -109,7 +109,26 @@ with their defaults. Apply changes with `/discordchat reload`.
 
 ## Several servers in one channel
 
-Give each server its own `serverName` (e.g. `Survival`, `Creative`) and, when using webhooks, **its own webhook**.
+Install the mod on every server and point them all at the same channel. Each server gets its own `serverName`;
+everything else can be the same. For example, on the Survival server:
+
+```json
+{
+  "discord": {
+    "botToken": "<the same bot token on every server>",
+    "channelId": "<the same channel id on every server>",
+    "webhookUrl": ""
+  },
+  "serverName": "Survival"
+}
+```
+
+The Creative server uses the same file with `"serverName": "Creative"`. Run `/discordchat reload` on each server afterwards.
+
+- **Use one bot for all servers.** The mod then recognizes the other servers' messages. Messages from a different bot
+  are shown in game with that bot's name in front.
+- **When using webhooks, give each server its own webhook.** A server ignores messages from its own webhook, so servers
+  that share one would never see each other's chat. The bot token can still be shared.
 
 |                | What you see                                                                                                         |
 |----------------|----------------------------------------------------------------------------------------------------------------------|
