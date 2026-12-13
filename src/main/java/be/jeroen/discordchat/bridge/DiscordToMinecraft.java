@@ -18,32 +18,32 @@ final class DiscordToMinecraft {
         this.bridge = bridge;
     }
 
-    void onMessage(DiscordMessage msg) {
-        ModConfig c = bridge.config();
+    void onMessage(DiscordMessage message) {
+        ModConfig config = bridge.config();
         DiscordRest rest = bridge.rest();
         MinecraftServer server = bridge.server();
         if (server == null || rest == null) return;
-        if (!c.discord.channelId.equals(msg.channelId()) || !msg.isUserContent()) return;
-        if (isOwnMessage(msg, rest)) return;
-        if (msg.fromBot() && !c.toMinecraft.relayBotMessages) return;
+        if (!config.discord.channelId.equals(message.channelId()) || !message.isUserContent()) return;
+        if (isOwnMessage(message, rest)) return;
+        if (message.fromBot() && !config.toMinecraft.relayBotMessages) return;
 
-        String listCommand = c.toMinecraft.listCommand.trim();
-        if (!msg.fromBot() && !listCommand.isEmpty() && msg.content().trim().equalsIgnoreCase(listCommand)) {
+        String listCommand = config.toMinecraft.listCommand.trim();
+        if (!message.fromBot() && !listCommand.isEmpty() && message.content().trim().equalsIgnoreCase(listCommand)) {
             server.execute(() -> replyPlayerList(server));
             return;
         }
 
-        String text = DiscordText.toReadableText(msg);
+        String text = DiscordText.toReadableText(message);
         if (text.isBlank()) return;
-        String line = (msg.fromBot() ? c.toMinecraft.botFormat : c.toMinecraft.format)
-                .replace("{user}", DiscordText.cleanForMinecraft(msg.authorName()))
+        String chatLine = (message.fromBot() ? config.toMinecraft.botFormat : config.toMinecraft.format)
+                .replace("{user}", DiscordText.cleanForMinecraft(message.authorName()))
                 .replace("{message}", DiscordText.cleanForMinecraft(text));
-        Component component = Component.literal(line);
+        Component component = Component.literal(chatLine);
         server.execute(() -> server.getPlayerList().broadcastSystemMessage(component, false));
     }
 
-    private static boolean isOwnMessage(DiscordMessage msg, DiscordRest rest) {
-        return (msg.webhookId() != null && msg.webhookId().equals(rest.webhookId())) || rest.isOwnNonce(msg.nonce());
+    private static boolean isOwnMessage(DiscordMessage message, DiscordRest rest) {
+        return (message.webhookId() != null && message.webhookId().equals(rest.webhookId())) || rest.isOwnNonce(message.nonce());
     }
 
     private void replyPlayerList(MinecraftServer server) {
@@ -51,7 +51,7 @@ final class DiscordToMinecraft {
         if (rest == null) return;
         List<ServerPlayer> players = server.getPlayerList().getPlayers();
         String names = players.stream()
-                .map(p -> p.getName().getString())
+                .map(player -> player.getName().getString())
                 .sorted(String.CASE_INSENSITIVE_ORDER)
                 .collect(Collectors.joining(", "));
         String reply = bridge.config().prefix()

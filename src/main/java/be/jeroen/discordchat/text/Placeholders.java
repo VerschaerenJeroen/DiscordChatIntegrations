@@ -30,10 +30,10 @@ public final class Placeholders {
     }
 
     public String apply(String format) {
-        String s = format.replace("{prefix}", prefix).replace("{server}", server);
-        if (uuid != null) s = s.replace("{uuid}", uuid);
-        if (player != null) s = s.replace("{player}", player);
-        if (message != null) s = s.replace("{message}", message);
-        return s;
+        String result = format.replace("{prefix}", prefix).replace("{server}", server);
+        if (uuid != null) result = result.replace("{uuid}", uuid);
+        if (player != null) result = result.replace("{player}", player);
+        if (message != null) result = result.replace("{message}", message);
+        return result;
     }
 }

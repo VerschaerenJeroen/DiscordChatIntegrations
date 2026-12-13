@@ -112,40 +112,41 @@ public final class ModConfig {
     }
 
     private void fillMissing() {
-        ModConfig d = new ModConfig();
-        discord = Objects.requireNonNullElse(discord, d.discord);
-        toDiscord = Objects.requireNonNullElse(toDiscord, d.toDiscord);
-        toMinecraft = Objects.requireNonNullElse(toMinecraft, d.toMinecraft);
-        toDiscord.formats = Objects.requireNonNullElse(toDiscord.formats, d.toDiscord.formats);
-        toDiscord.webhook = Objects.requireNonNullElse(toDiscord.webhook, d.toDiscord.webhook);
-        serverName = or(serverName, "").trim();
+        ModConfig defaults = new ModConfig();
+        discord = Objects.requireNonNullElse(discord, defaults.discord);
+        toDiscord = Objects.requireNonNullElse(toDiscord, defaults.toDiscord);
+        toMinecraft = Objects.requireNonNullElse(toMinecraft, defaults.toMinecraft);
+        toDiscord.formats = Objects.requireNonNullElse(toDiscord.formats, defaults.toDiscord.formats);
+        toDiscord.webhook = Objects.requireNonNullElse(toDiscord.webhook, defaults.toDiscord.webhook);
+        serverName = valueOrDefault(serverName, "").trim();
 
-        discord.botToken = or(discord.botToken, "").trim();
-        discord.channelId = or(discord.channelId, "").trim();
-        discord.webhookUrl = or(discord.webhookUrl, "").trim();
+        discord.botToken = valueOrDefault(discord.botToken, "").trim();
+        discord.channelId = valueOrDefault(discord.channelId, "").trim();
+        discord.webhookUrl = valueOrDefault(discord.webhookUrl, "").trim();
 
-        Formats f = toDiscord.formats;
-        f.chat = or(f.chat, d.toDiscord.formats.chat);
-        f.join = or(f.join, d.toDiscord.formats.join);
-        f.leave = or(f.leave, d.toDiscord.formats.leave);
-        f.death = or(f.death, d.toDiscord.formats.death);
-        f.advancement = or(f.advancement, d.toDiscord.formats.advancement);
-        f.serverStarted = or(f.serverStarted, d.toDiscord.formats.serverStarted);
-        f.serverStopped = or(f.serverStopped, d.toDiscord.formats.serverStopped);
+        Formats formats = toDiscord.formats;
+        Formats defaultFormats = defaults.toDiscord.formats;
+        formats.chat = valueOrDefault(formats.chat, defaultFormats.chat);
+        formats.join = valueOrDefault(formats.join, defaultFormats.join);
+        formats.leave = valueOrDefault(formats.leave, defaultFormats.leave);
+        formats.death = valueOrDefault(formats.death, defaultFormats.death);
+        formats.advancement = valueOrDefault(formats.advancement, defaultFormats.advancement);
+        formats.serverStarted = valueOrDefault(formats.serverStarted, defaultFormats.serverStarted);
+        formats.serverStopped = valueOrDefault(formats.serverStopped, defaultFormats.serverStopped);
 
-        Webhook w = toDiscord.webhook;
-        w.playerUsername = or(w.playerUsername, d.toDiscord.webhook.playerUsername);
-        w.playerAvatarUrl = or(w.playerAvatarUrl, "");
-        w.serverUsername = or(w.serverUsername, d.toDiscord.webhook.serverUsername);
-        w.serverAvatarUrl = or(w.serverAvatarUrl, "");
+        Webhook webhook = toDiscord.webhook;
+        Webhook defaultWebhook = defaults.toDiscord.webhook;
+        webhook.playerUsername = valueOrDefault(webhook.playerUsername, defaultWebhook.playerUsername);
+        webhook.playerAvatarUrl = valueOrDefault(webhook.playerAvatarUrl, "");
+        webhook.serverUsername = valueOrDefault(webhook.serverUsername, defaultWebhook.serverUsername);
+        webhook.serverAvatarUrl = valueOrDefault(webhook.serverAvatarUrl, "");
 
-        ToMinecraft m = toMinecraft;
-        m.format = or(m.format, d.toMinecraft.format);
-        m.botFormat = or(m.botFormat, d.toMinecraft.botFormat);
-        m.listCommand = or(m.listCommand, "");
+        toMinecraft.format = valueOrDefault(toMinecraft.format, defaults.toMinecraft.format);
+        toMinecraft.botFormat = valueOrDefault(toMinecraft.botFormat, defaults.toMinecraft.botFormat);
+        toMinecraft.listCommand = valueOrDefault(toMinecraft.listCommand, "");
     }
 
-    private static String or(String value, String fallback) {
-        return value != null ? value : fallback;
+    private static String valueOrDefault(String value, String defaultValue) {
+        return value != null ? value : defaultValue;
     }
 }

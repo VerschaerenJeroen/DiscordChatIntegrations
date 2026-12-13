@@ -27,55 +27,55 @@ public record DiscordMessage(
         return type == TYPE_DEFAULT || type == TYPE_REPLY;
     }
 
-    public static DiscordMessage parse(JsonObject msg) {
-        String webhookId = str(msg, "webhook_id");
-        JsonObject author = obj(msg, "author");
+    public static DiscordMessage parse(JsonObject json) {
+        String webhookId = stringField(json, "webhook_id");
+        JsonObject author = objectField(json, "author");
         boolean botAuthor = author != null && author.has("bot") && author.get("bot").getAsBoolean();
 
         Map<String, String> mentions = new HashMap<>();
-        if (msg.has("mentions")) {
-            for (JsonElement e : msg.getAsJsonArray("mentions")) {
-                JsonObject user = e.getAsJsonObject();
-                mentions.put(str(user, "id"), displayName(obj(user, "member"), user));
+        if (json.has("mentions")) {
+            for (JsonElement mentionElement : json.getAsJsonArray("mentions")) {
+                JsonObject user = mentionElement.getAsJsonObject();
+                mentions.put(stringField(user, "id"), displayName(objectField(user, "member"), user));
             }
         }
 
         List<String> attachments = new ArrayList<>();
-        if (msg.has("attachments")) {
-            for (JsonElement a : msg.getAsJsonArray("attachments")) {
-                String name = str(a.getAsJsonObject(), "filename");
+        if (json.has("attachments")) {
+            for (JsonElement attachmentElement : json.getAsJsonArray("attachments")) {
+                String name = stringField(attachmentElement.getAsJsonObject(), "filename");
                 attachments.add(name == null ? "attachment" : name);
             }
         }
 
-        String content = str(msg, "content");
+        String content = stringField(json, "content");
         return new DiscordMessage(
-                str(msg, "channel_id"),
-                msg.has("type") ? msg.get("type").getAsInt() : TYPE_DEFAULT,
+                stringField(json, "channel_id"),
+                json.has("type") ? json.get("type").getAsInt() : TYPE_DEFAULT,
                 webhookId,
-                str(msg, "nonce"),
+                stringField(json, "nonce"),
                 webhookId != null || botAuthor,
-                author == null ? "unknown" : displayName(obj(msg, "member"), author),
+                author == null ? "unknown" : displayName(objectField(json, "member"), author),
                 content == null ? "" : content,
                 mentions,
                 attachments,
-                msg.has("sticker_items") && !msg.getAsJsonArray("sticker_items").isEmpty());
+                json.has("sticker_items") && !json.getAsJsonArray("sticker_items").isEmpty());
     }
 
     private static String displayName(JsonObject member, JsonObject user) {
-        String nick = member == null ? null : str(member, "nick");
+        String nick = member == null ? null : stringField(member, "nick");
         if (nick != null) return nick;
-        String global = str(user, "global_name");
-        return global != null ? global : str(user, "username");
+        String global = stringField(user, "global_name");
+        return global != null ? global : stringField(user, "username");
     }
 
-    private static JsonObject obj(JsonObject o, String key) {
-        JsonElement e = o.get(key);
-        return e != null && e.isJsonObject() ? e.getAsJsonObject() : null;
+    private static JsonObject objectField(JsonObject object, String key) {
+        JsonElement element = object.get(key);
+        return element != null && element.isJsonObject() ? element.getAsJsonObject() : null;
     }
 
-    private static String str(JsonObject o, String key) {
-        JsonElement e = o.get(key);
-        return e == null || e.isJsonNull() ? null : e.getAsString();
+    private static String stringField(JsonObject object, String key) {
+        JsonElement element = object.get(key);
+        return element == null || element.isJsonNull() ? null : element.getAsString();
     }
 }

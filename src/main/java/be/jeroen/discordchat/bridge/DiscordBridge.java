@@ -13,7 +13,7 @@ import java.time.Duration;
 
 public final class DiscordBridge {
     private static final Logger LOGGER = LoggerFactory.getLogger("DiscordChat");
-    private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(20)).build();
+    private static final HttpClient HTTP_CLIENT = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(20)).build();
 
     private final Path configFile;
     private final MinecraftToDiscord toDiscord = new MinecraftToDiscord(this);
@@ -53,8 +53,8 @@ public final class DiscordBridge {
         try {
             config = ModConfig.load(configFile);
             return true;
-        } catch (Exception e) {
-            LOGGER.error("Could not load {}, keeping the previous settings", configFile, e);
+        } catch (Exception exception) {
+            LOGGER.error("Could not load {}, keeping the previous settings", configFile, exception);
             return false;
         }
     }
@@ -84,39 +84,42 @@ public final class DiscordBridge {
     }
 
     public String status() {
-        ModConfig c = config;
-        if (!c.hasBot() && !c.hasWebhook()) return "Not configured (edit config/discordchat.json, then /discordchat reload)";
-        DiscordGateway g = gateway;
-        StringBuilder sb = new StringBuilder("Receiving: ")
-                .append(g == null ? "off" : g.isReady() ? "connected" : "connecting / disconnected")
-                .append(" | Sending via: ").append(c.hasWebhook() ? "webhook" : "bot");
-        if (!c.serverName.isBlank()) sb.append(" | Server name: ").append(c.serverName);
-        return sb.toString();
+        ModConfig currentConfig = config;
+        if (!currentConfig.hasBot() && !currentConfig.hasWebhook()) {
+            return "Not configured (edit config/discordchat.json, then /discordchat reload)";
+        }
+        DiscordGateway currentGateway = gateway;
+        String receiving = currentGateway == null ? "off" : currentGateway.isReady() ? "connected" : "connecting / disconnected";
+        StringBuilder status = new StringBuilder("Receiving: ").append(receiving)
+                .append(" | Sending via: ").append(currentConfig.hasWebhook() ? "webhook" : "bot");
+        if (!currentConfig.serverName.isBlank()) status.append(" | Server name: ").append(currentConfig.serverName);
+        return status.toString();
     }
 
     private synchronized void connect() {
         if (stopping || server == null) return;
-        ModConfig c = config;
-        if (!c.hasBot() && !c.hasWebhook()) {
+        ModConfig currentConfig = config;
+        if (!currentConfig.hasBot() && !currentConfig.hasWebhook()) {
             LOGGER.warn("Discord Chat Integration is not set up yet: fill in {}", configFile);
             return;
         }
-        rest = new DiscordRest(HTTP, c.discord.botToken, c.discord.channelId, c.discord.webhookUrl);
-        if (!c.hasBot()) {
+        ModConfig.Discord discord = currentConfig.discord;
+        rest = new DiscordRest(HTTP_CLIENT, discord.botToken, discord.channelId, discord.webhookUrl);
+        if (!currentConfig.hasBot()) {
             LOGGER.info("No bot token/channel configured: only sending to Discord through the webhook");
-        } else if (c.toMinecraft.enabled) {
-            gateway = new DiscordGateway(HTTP, c.discord.botToken, toMinecraft::onMessage);
+        } else if (currentConfig.toMinecraft.enabled) {
+            gateway = new DiscordGateway(HTTP_CLIENT, discord.botToken, toMinecraft::onMessage);
             gateway.start();
         }
     }
 
-    private synchronized void disconnect(long flushMillis) {
+    private synchronized void disconnect(long flushTimeoutMillis) {
         if (gateway != null) {
             gateway.stop();
             gateway = null;
         }
         if (rest != null) {
-            rest.shutdown(flushMillis);
+            rest.shutdown(flushTimeoutMillis);
             rest = null;
         }
     }

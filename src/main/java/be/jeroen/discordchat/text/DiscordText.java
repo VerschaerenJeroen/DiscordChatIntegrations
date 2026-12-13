@@ -27,16 +27,16 @@ public final class DiscordText {
         return UNSAFE_CHARS.matcher(LINE_BREAKS.matcher(text).replaceAll(" ")).replaceAll("").replace("§", "");
     }
 
-    public static String toReadableText(DiscordMessage msg) {
-        Matcher m = USER_MENTION.matcher(msg.content());
-        String text = m.replaceAll(r -> Matcher.quoteReplacement("@" + msg.mentionNames().getOrDefault(r.group(1), "user")));
+    public static String toReadableText(DiscordMessage message) {
+        Matcher userMentionMatcher = USER_MENTION.matcher(message.content());
+        String text = userMentionMatcher.replaceAll(match -> Matcher.quoteReplacement("@" + message.mentionNames().getOrDefault(match.group(1), "user")));
         text = ROLE_MENTION.matcher(text).replaceAll("@role");
         text = CHANNEL_MENTION.matcher(text).replaceAll("#channel");
         text = CUSTOM_EMOJI.matcher(text).replaceAll("$1");
         text = TIMESTAMP.matcher(text).replaceAll("<time>");
-        StringBuilder sb = new StringBuilder(LINE_BREAKS.matcher(text).replaceAll(" ").trim());
-        for (String file : msg.attachmentNames()) sb.append(" [").append(file).append(']');
-        if (msg.hasSticker()) sb.append(" [sticker]");
-        return sb.toString().trim();
+        StringBuilder readableText = new StringBuilder(LINE_BREAKS.matcher(text).replaceAll(" ").trim());
+        for (String file : message.attachmentNames()) readableText.append(" [").append(file).append(']');
+        if (message.hasSticker()) readableText.append(" [sticker]");
+        return readableText.toString().trim();
     }
 }

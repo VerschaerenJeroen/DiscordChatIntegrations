@@ -42,9 +42,9 @@ final class LegacyConfigMigration {
             changed = true;
             String[] path = move[1].split("\\.");
             JsonObject target = root;
-            for (int i = 0; i < path.length - 1; i++) {
-                JsonObject child = target.get(path[i]) instanceof JsonObject existing ? existing : new JsonObject();
-                target.add(path[i], child);
+            for (int depth = 0; depth < path.length - 1; depth++) {
+                JsonObject child = target.get(path[depth]) instanceof JsonObject existing ? existing : new JsonObject();
+                target.add(path[depth], child);
                 target = child;
             }
             String key = path[path.length - 1];

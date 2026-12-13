@@ -23,18 +23,18 @@ public abstract class PlayerAdvancementsMixin {
     public abstract AdvancementProgress getOrStartProgress(AdvancementHolder advancement);
 
     @Inject(method = "award", at = @At("HEAD"))
-    private void discordchat$beforeAward(AdvancementHolder holder, String criterion, CallbackInfoReturnable<Boolean> cir,
+    private void discordchat$beforeAward(AdvancementHolder advancement, String criterion, CallbackInfoReturnable<Boolean> callbackInfo,
                                          @Share("wasDone") LocalBooleanRef wasDone) {
-        wasDone.set(getOrStartProgress(holder).isDone());
+        wasDone.set(getOrStartProgress(advancement).isDone());
     }
 
     @Inject(method = "award", at = @At("RETURN"))
-    private void discordchat$afterAward(AdvancementHolder holder, String criterion, CallbackInfoReturnable<Boolean> cir,
+    private void discordchat$afterAward(AdvancementHolder advancement, String criterion, CallbackInfoReturnable<Boolean> callbackInfo,
                                         @Share("wasDone") LocalBooleanRef wasDone) {
-        if (wasDone.get() || !getOrStartProgress(holder).isDone()) return;
-        holder.value().display().ifPresent(display -> {
+        if (wasDone.get() || !getOrStartProgress(advancement).isDone()) return;
+        advancement.value().display().ifPresent(display -> {
             if (display.announceToChat() && player.level().getGameRules().get(GameRules.SHOW_ADVANCEMENT_MESSAGES)) {
-                DiscordChat.bridge().toDiscord().onAdvancement(player, display.type().createAnnouncement(holder, player));
+                DiscordChat.bridge().toDiscord().onAdvancement(player, display.type().createAnnouncement(advancement, player));
             }
         });
     }
