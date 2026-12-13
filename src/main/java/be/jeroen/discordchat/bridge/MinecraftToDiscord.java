@@ -67,19 +67,19 @@ public final class MinecraftToDiscord {
         if (!events().deaths) return;
         Team team = player.getTeam();
         if (team != null && team.getDeathMessageVisibility() != Team.Visibility.ALWAYS) return;
-        sendEvent(":skull: " + escapeMarkdown(deathMessage.getString()));
+        sendEvent(escapeMarkdown(deathMessage.getString()));
     }
 
     public void onAdvancement(ServerPlayer player, Component announcement) {
-        if (events().advancements) sendEvent(":medal: " + escapeMarkdown(announcement.getString()));
+        if (events().advancements) sendEvent(escapeMarkdown(announcement.getString()));
     }
 
     void onServerStarted() {
-        if (events().serverStartStop) sendEvent(":white_check_mark: Server started");
+        if (events().serverStartStop) sendEvent("Server started");
     }
 
     void onServerStopped() {
-        if (events().serverStartStop) sendEvent(":octagonal_sign: Server stopped");
+        if (events().serverStartStop) sendEvent("Server stopped");
     }
 
     private ModConfig.Events events() {
