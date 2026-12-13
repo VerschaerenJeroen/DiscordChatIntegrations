@@ -58,8 +58,10 @@ and put it in the server's `mods` folder.
 1. **Create a bot.** Make an application at <https://discord.com/developers/applications>, open **Bot**,
    copy the token and enable **Message Content Intent**.
 2. **Invite it.** Use the `bot` scope with the *View Channel*, *Send Messages* and *Read Message History* permissions.
-3. **Add a webhook** *(optional, recommended)*. In the channel, go to *Edit Channel → Integrations → Webhooks*.
-   Chat is then posted under each player's name and skin.
+3. **Pick a style.**
+   - **Bot only:** everything is posted by the bot, one line per message: `[Survival] Steve: hello`.
+   - **With a webhook:** chat is posted under each player's name, with their skin as the avatar.
+     Create one in the channel under *Edit Channel → Integrations → Webhooks* and put its URL in `discord.webhookUrl`.
 4. **Configure.** Start the server once, then fill in `config/discordchat.json`.
 5. **Reload.** Run `/discordchat reload`, or restart the server.
 

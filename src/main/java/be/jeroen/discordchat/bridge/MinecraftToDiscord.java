@@ -51,7 +51,7 @@ public final class MinecraftToDiscord {
         if (config.hasWebhook()) {
             rest.sendWebhook(escapeChatMessage(message), serverPrefix(config) + senderName, avatarUrl);
         } else {
-            rest.sendAsBot(escapeMarkdown(serverPrefix(config)) + "**" + escapeMarkdown(senderName) + "**: " + escapeChatMessage(message));
+            rest.sendAsBot(escapeMarkdown(serverPrefix(config) + senderName) + ": " + escapeChatMessage(message));
         }
     }
 
