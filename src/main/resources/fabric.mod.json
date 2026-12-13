@@ -13,7 +13,7 @@
   "mixins": ["discordchat.mixins.json"],
   "depends": {
     "fabricloader": ">=0.17.0",
-    "minecraft": "~26.3",
+    "minecraft": "~${minecraft_version}",
     "java": ">=25"
   }
 }
