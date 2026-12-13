@@ -159,10 +159,20 @@ The jar lands in `build/libs/`, e.g. `discord-chat-integration-1.0.3+mc26.3.jar`
 `gradle.properties` holds the versions: `mod_version`, `minecraft_version` and `loader_version`.
 The jar's version and the Minecraft version required in `fabric.mod.json` both come from there.
 
-1. Update `gradle.properties` and run `./gradlew build`.
-2. Commit, then tag the commit as `v<mod version>+mc<Minecraft version>`, e.g. `v1.0.0+mc26.3`, and push the tag.
-3. Create a GitHub release from that tag and attach the jar from `build/libs/` (not the `-sources` jar).
-4. Add the new version to the table under [Download](#download).
+1. Update `mod_version` (and `minecraft_version` if needed) in `gradle.properties`,
+   and add the new version to the table under [Download](#download).
+2. Commit, then create an annotated tag named `v<mod version>+mc<Minecraft version>`. The first line of its message
+   is the title; the rest becomes the release notes:
+
+   ```sh
+   git tag -a v1.0.4+mc26.3 -m "Discord Chat Integration 1.0.4" -m "- Fixed something
+   - Added something else"
+   ```
+
+3. Push the commit and the tag: `git push origin main v1.0.4+mc26.3`.
+
+The [Release workflow](.github/workflows/release.yml) then checks that the tag matches `gradle.properties`, builds and
+tests the mod, and publishes the GitHub release with the jar attached.
 
 </details>
 

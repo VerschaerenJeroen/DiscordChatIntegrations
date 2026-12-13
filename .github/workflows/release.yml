@@ -1,0 +1,71 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v7
+
+      - name: Fetch the tag with its message
+        # checkout stores the tag without its message; fetch it again in full
+        run: git fetch --force origin "refs/tags/${GITHUB_REF_NAME}:refs/tags/${GITHUB_REF_NAME}"
+
+      - name: Check that the tag matches gradle.properties
+        id: version
+        run: |
+          mod_version=$(grep '^mod_version=' gradle.properties | cut -d= -f2)
+          minecraft_version=$(grep '^minecraft_version=' gradle.properties | cut -d= -f2)
+          expected_tag="v${mod_version}+mc${minecraft_version}"
+          if [ "$GITHUB_REF_NAME" != "$expected_tag" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match gradle.properties, which gives $expected_tag"
+            exit 1
+          fi
+          loader_requirement=$(grep -o '"fabricloader": *"[^"]*"' src/main/resources/fabric.mod.json | sed 's/.*"\(>=\)\?\([^"]*\)"$/\2/')
+          echo "mod_version=$mod_version" >> "$GITHUB_OUTPUT"
+          echo "minecraft_version=$minecraft_version" >> "$GITHUB_OUTPUT"
+          echo "loader_requirement=$loader_requirement" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Java 25
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Build and run the tests
+        run: ./gradlew build
+
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MOD_VERSION: ${{ steps.version.outputs.mod_version }}
+          MINECRAFT_VERSION: ${{ steps.version.outputs.minecraft_version }}
+          LOADER_REQUIREMENT: ${{ steps.version.outputs.loader_requirement }}
+        run: |
+          # Release notes: the tag message without its first line (the title), then the requirements
+          git for-each-ref --format='%(contents:body)' "refs/tags/${GITHUB_REF_NAME}" > notes.md
+          cat >> notes.md <<EOF
+
+          **Requirements**
+          - Minecraft ${MINECRAFT_VERSION}
+          - Fabric Loader ${LOADER_REQUIREMENT} or newer
+          - Java 25
+
+          Server-side only; Fabric API is not required.
+          EOF
+          gh release create "$GITHUB_REF_NAME" \
+            "build/libs/discord-chat-integration-${MOD_VERSION}+mc${MINECRAFT_VERSION}.jar" \
+            --title "${MOD_VERSION} for Minecraft ${MINECRAFT_VERSION}" \
+            --notes-file notes.md \
+            --generate-notes \
+            --verify-tag
