@@ -3,6 +3,7 @@
 **Link one Discord channel with your Minecraft server chat.**<br>
 What players say in game shows up in Discord, and what people say in Discord shows up in game.
 
+[![Build](https://github.com/VerschaerenJeroen/DiscordChatIntegrations/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/VerschaerenJeroen/DiscordChatIntegrations/actions/workflows/build.yml)
 ![Minecraft 26.3](https://img.shields.io/badge/Minecraft-26.3-62B47A?style=flat-square)
 ![Fabric Loader 0.17.0+](https://img.shields.io/badge/Fabric_Loader-0.17.0+-DBD0B4?style=flat-square)
 ![Java 25](https://img.shields.io/badge/Java-25-E76F00?style=flat-square)
