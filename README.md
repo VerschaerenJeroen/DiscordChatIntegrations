@@ -19,7 +19,8 @@ What players say in game shows up in Discord, and what people say in Discord sho
 - **No dependencies.** Only Fabric Loader is needed: no Fabric API, no other mods. Discord is reached
   through the JDK's own HTTP and WebSocket client.
 - **Player names and skins in Discord.** With a webhook, chat is posted under each player's name with their skin as the avatar.
-- **Safe by default.** `@everyone`, role and user pings from in-game chat are always blocked.
+- **Safe by default.** `@everyone`, role and user pings from in-game chat are always blocked, and Markdown in chat is
+  escaped, so players cannot post disguised links.
 - **Several servers, one channel.** Give each server a name and they all share the same channel.
 
 ## Download
@@ -29,7 +30,8 @@ and put it in the server's `mods` folder.
 
 | Mod version | Minecraft | Fabric Loader | Java |
 |:-----------:|:---------:|:-------------:|:----:|
-|  **1.0.0**  |   26.3    |    0.17.0+    | 25+  |
+|  **1.0.1**  |   26.3    |    0.17.0+    | 25+  |
+|    1.0.0    |   26.3    |    0.17.0+    | 25+  |
 
 > [!NOTE]
 > Versions are written as `<mod version>+mc<Minecraft version>`, e.g. `1.0.0+mc26.3`.
@@ -121,7 +123,7 @@ Requires **JDK 25**.
 ./gradlew build
 ```
 
-The jar lands in `build/libs/`, e.g. `discord-chat-integration-1.0.0+mc26.3.jar`.
+The jar lands in `build/libs/`, e.g. `discord-chat-integration-1.0.1+mc26.3.jar`.
 `./gradlew runServer` starts a dev server in `run/`.
 
 <details>
