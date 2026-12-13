@@ -6,6 +6,7 @@
   "description": "Bridges a Discord channel with your server chat. Server-side only, no dependencies besides Fabric Loader.",
   "authors": ["Jeroen"],
   "license": "Apache-2.0",
+  "icon": "assets/discordchat/icon.png",
   "environment": "server",
   "entrypoints": {
     "server": ["be.jeroen.discordchat.DiscordChat"]

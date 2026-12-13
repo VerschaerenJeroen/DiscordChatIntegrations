@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Discord Chat Integration – icon</title>
+<style>
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 28px;
+    background: #d9d4c7;
+    font-family: system-ui, sans-serif;
+    color: #3b3830;
+  }
+  canvas { image-rendering: pixelated; }
+  .previews { display: flex; align-items: flex-end; gap: 28px; }
+  .previews figure { margin: 0; text-align: center; font-size: 12px; }
+  .previews figure > div { display: flex; gap: 8px; margin-bottom: 6px; }
+  .dark { background: #26242e; }
+  .light { background: #ffffff; }
+  button {
+    font: inherit;
+    padding: 9px 16px;
+    border: 2px solid #3b3830;
+    background: #f3efe4;
+    cursor: pointer;
+  }
+  button:hover { background: #ffffff; }
+</style>
+</head>
+<body>
+
+<canvas id="icon" width="512" height="512"></canvas>
+<div class="previews" id="previews"></div>
+<button id="download">Save as PNG (512 × 512, transparent)</button>
+
+<script>
+  // The icon as 32 x 32 pixels, one character per pixel. Edit a character to change a pixel.
+  const PIXELS = [
+    "................................",
+    "................................",
+    "...........OOOOOOOOOOOOOOOOOOO..",
+    "..........OOLLLLLLLLLLLLLLLLLOO.",
+    "..........OLBBBBBBBBBBBBBBBBBDO.",
+    "..........OLBBWWWWWWWWWWWWWBBDO.",
+    "..........OLBBWWWWWWWWWWWWWBBDO.",
+    "..........OLBBBBBBBBBBBBBBBBBDO.",
+    "..........OLBBBBBBBBBBBBBBBBBDO.",
+    "..........OLBBBBBBBBWWWWWWWBBDO.",
+    "..........OLBBBBBBBBWWWWWWWBBDO.",
+    "..........OLBBBBBBBBBBBBBBBBBDO.",
+    "..........OLBBBBBBBBBBBBBBBBBDO.",
+    ".OOOOOOOOOOOOOOOOOOBBwwwwBBBBDO.",
+    ".OggghgggggggggghhOBBwwwwBBBBDO.",
+    ".OGGGGGgGGhGGGGGGhOBBBBBBBBBBDO.",
+    ".OhGGGGGGGGGGhGgGhOBBBBBBBBBBDO.",
+    ".OGGGgGGGGgGGGGGGhOBBBBBBBBBBDO.",
+    ".OGGhGGGhGGGGGgGGhODDDDDDDDDDOO.",
+    ".OGGMGMMGGMMGMMGGmOOOOOOOODDOO..",
+    ".OMGMMMMMGMMMMMGMmO......ODDO...",
+    ".OMMnMMMMMMmMnMMMmO.......ODO...",
+    ".OMMMMmMMMMMMMMMMmO........OO...",
+    ".OMMMMMMMMMMMMmMMmO.............",
+    ".OMmMMMnMMmMMMMMnmO.............",
+    ".OMMMMMMmMMMMMMMMmO.............",
+    ".OMMMMMMMMMnMMMmMmO.............",
+    ".OnMMmMMMMMMmMMMMmO.............",
+    ".OMMMMnMMnMMMMMMMmO.............",
+    ".OmmmmmmmmmmmmmmmmO.............",
+    ".OOOOOOOOOOOOOOOOOO.............",
+    "................................"
+  ];
+  const COLORS = {
+    "O": "#1f1d24",   // outline
+    "B": "#5865f2",   // bubble
+    "L": "#7984f6",   // bubble, lit edge
+    "D": "#4250c9",   // bubble, shaded edge
+    "W": "#ffffff",   // text
+    "w": "#c9cdfb",   // faint text
+    "G": "#5f9e34",   // grass
+    "g": "#79b847",   // grass, light
+    "h": "#467a26",   // grass, dark
+    "M": "#8b5d37",   // dirt
+    "m": "#6c4628",   // dirt, dark
+    "n": "#a7744a",   // dirt, light
+  };
+
+  function draw(canvas, size) {
+    canvas.width = size;
+    canvas.height = size;
+    const context = canvas.getContext("2d");
+    const pixelSize = size / PIXELS.length;
+    PIXELS.forEach((row, y) => {
+      [...row].forEach((character, x) => {
+        if (!COLORS[character]) return;
+        context.fillStyle = COLORS[character];
+        context.fillRect(Math.round(x * pixelSize), Math.round(y * pixelSize),
+                         Math.ceil(pixelSize), Math.ceil(pixelSize));
+      });
+    });
+  }
+
+  draw(document.getElementById("icon"), 512);
+
+  // Small copies on a dark and a light background, at the sizes the icon is usually shown at
+  for (const size of [96, 64, 32]) {
+    const figure = document.createElement("figure");
+    const pair = document.createElement("div");
+    for (const background of ["dark", "light"]) {
+      const canvas = document.createElement("canvas");
+      canvas.className = background;
+      draw(canvas, size);
+      pair.append(canvas);
+    }
+    figure.append(pair, `${size} px`);
+    document.getElementById("previews").append(figure);
+  }
+
+  document.getElementById("download").addEventListener("click", () => {
+    document.getElementById("icon").toBlob(blob => {
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = "icon.png";
+      link.click();
+    }, "image/png");
+  });
+</script>
+</body>
+</html>
