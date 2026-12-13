@@ -34,7 +34,7 @@ public abstract class PlayerAdvancementsMixin {
         if (discordchat$wasDone || !getOrStartProgress(holder).isDone()) return;
         holder.value().display().ifPresent(display -> {
             if (display.announceToChat() && player.level().getGameRules().get(GameRules.SHOW_ADVANCEMENT_MESSAGES)) {
-                DiscordChat.onAdvancement(player, display.type().createAnnouncement(holder, player));
+                DiscordChat.bridge().toDiscord().onAdvancement(player, display.type().createAnnouncement(holder, player));
             }
         });
     }

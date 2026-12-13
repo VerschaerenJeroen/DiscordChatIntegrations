@@ -1,6 +1,7 @@
 package be.jeroen.discordchat.discord;
 
 import com.google.gson.JsonElement;
+import com.google.gson.JsonNull;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import org.slf4j.Logger;
@@ -27,7 +28,7 @@ public final class DiscordGateway {
 
     private final HttpClient http;
     private final String token;
-    private final Consumer<JsonObject> onMessage;
+    private final Consumer<DiscordMessage> onMessage;
     private final ScheduledExecutorService executor = Executors.newSingleThreadScheduledExecutor(r -> {
         Thread t = new Thread(r, "DiscordChat-Gateway");
         t.setDaemon(true);
@@ -44,9 +45,8 @@ public final class DiscordGateway {
     private int failedAttempts;
     private volatile boolean stopped;
     private volatile boolean ready;
-    private volatile String selfId;
 
-    public DiscordGateway(HttpClient http, String token, Consumer<JsonObject> onMessage) {
+    public DiscordGateway(HttpClient http, String token, Consumer<DiscordMessage> onMessage) {
         this.http = http;
         this.token = token;
         this.onMessage = onMessage;
@@ -54,10 +54,6 @@ public final class DiscordGateway {
 
     public boolean isReady() {
         return ready;
-    }
-
-    public String selfId() {
-        return selfId;
     }
 
     public void start() {
@@ -201,7 +197,7 @@ public final class DiscordGateway {
         heartbeatAcked = false;
         JsonObject hb = new JsonObject();
         hb.addProperty("op", 1);
-        if (sequence == null) hb.add("d", com.google.gson.JsonNull.INSTANCE);
+        if (sequence == null) hb.add("d", JsonNull.INSTANCE);
         else hb.addProperty("d", sequence);
         send(hb);
     }
@@ -212,7 +208,6 @@ public final class DiscordGateway {
                 sessionId = d.get("session_id").getAsString();
                 resumeUrl = d.has("resume_gateway_url") ? d.get("resume_gateway_url").getAsString() : null;
                 JsonObject user = d.getAsJsonObject("user");
-                selfId = user.get("id").getAsString();
                 failedAttempts = 0;
                 ready = true;
                 LOGGER.info("Connected to Discord as {}", user.get("username").getAsString());
@@ -224,7 +219,7 @@ public final class DiscordGateway {
             }
             case "MESSAGE_CREATE" -> {
                 try {
-                    onMessage.accept(d);
+                    onMessage.accept(DiscordMessage.parse(d));
                 } catch (RuntimeException e) {
                     LOGGER.error("Error while handling a Discord message", e);
                 }

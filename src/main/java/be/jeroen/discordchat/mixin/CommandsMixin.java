@@ -1,6 +1,6 @@
 package be.jeroen.discordchat.mixin;
 
-import be.jeroen.discordchat.DiscordChatCommand;
+import be.jeroen.discordchat.command.DiscordChatCommand;
 import com.mojang.brigadier.CommandDispatcher;
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;

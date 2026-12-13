@@ -11,11 +11,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class MinecraftServerMixin {
     @Inject(method = "runServer", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/MinecraftServer;loadStatusIcon()Ljava/util/Optional;"))
     private void discordchat$onStarted(CallbackInfo ci) {
-        DiscordChat.onServerStarted((MinecraftServer) (Object) this);
+        DiscordChat.bridge().onServerStarted((MinecraftServer) (Object) this);
     }
 
     @Inject(method = "stopServer", at = @At("HEAD"))
     private void discordchat$onStopping(CallbackInfo ci) {
-        DiscordChat.onServerStopping();
+        DiscordChat.bridge().onServerStopping();
     }
 }
