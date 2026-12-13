@@ -5,6 +5,7 @@ import be.jeroen.discordchat.discord.DiscordRest;
 import be.jeroen.discordchat.text.Placeholders;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.scores.Team;
 
 import static be.jeroen.discordchat.text.DiscordText.escapeMarkdown;
 
@@ -53,7 +54,10 @@ public final class MinecraftToDiscord {
 
     public void onDeath(ServerPlayer player, Component deathMessage) {
         ModConfig c = bridge.config();
-        if (c.toDiscord.deaths) sendEvent(c, c.toDiscord.formats.death, player, deathMessage.getString());
+        if (!c.toDiscord.deaths) return;
+        Team team = player.getTeam();
+        if (team != null && team.getDeathMessageVisibility() != Team.Visibility.ALWAYS) return;
+        sendEvent(c, c.toDiscord.formats.death, player, deathMessage.getString());
     }
 
     public void onAdvancement(ServerPlayer player, Component announcement) {

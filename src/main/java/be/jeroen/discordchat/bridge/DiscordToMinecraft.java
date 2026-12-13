@@ -36,8 +36,8 @@ final class DiscordToMinecraft {
         String text = DiscordText.toReadableText(msg);
         if (text.isBlank()) return;
         String line = (msg.fromBot() ? c.toMinecraft.botFormat : c.toMinecraft.format)
-                .replace("{user}", DiscordText.stripFormatting(msg.authorName()))
-                .replace("{message}", DiscordText.stripFormatting(text));
+                .replace("{user}", DiscordText.cleanForMinecraft(msg.authorName()))
+                .replace("{message}", DiscordText.cleanForMinecraft(text));
         Component component = Component.literal(line);
         server.execute(() -> server.getPlayerList().broadcastSystemMessage(component, false));
     }

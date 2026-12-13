@@ -76,8 +76,10 @@ public final class DiscordBridge {
 
     public boolean reload() {
         if (!loadConfig()) return false;
-        disconnect(2000);
-        connect();
+        synchronized (this) {
+            disconnect(2000);
+            connect();
+        }
         return true;
     }
 
@@ -93,6 +95,7 @@ public final class DiscordBridge {
     }
 
     private synchronized void connect() {
+        if (stopping || server == null) return;
         ModConfig c = config;
         if (!c.hasBot() && !c.hasWebhook()) {
             LOGGER.warn("Discord Chat Integration is not set up yet: fill in {}", configFile);
