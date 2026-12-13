@@ -60,7 +60,6 @@ public final class ModConfig {
         return WEBHOOK_URL.matcher(discord.webhookUrl).matches();
     }
 
-    /** Warns about malformed settings. The values themselves are never logged: they are secret. */
     private void warnAboutInvalidSettings(Path file) {
         if (!discord.webhookUrl.isEmpty() && !hasWebhook()) {
             LOGGER.warn("discord.webhookUrl in {} is not a Discord webhook URL, so it is not used. "
@@ -95,7 +94,6 @@ public final class ModConfig {
         if (config == null) config = new ModConfig();
         config.fillMissing();
         config.warnAboutInvalidSettings(file);
-        // Only rewrite the file when something is missing or was moved, so comments in it are kept otherwise
         if (json == null || migrated || !GSON.toJsonTree(config).equals(json)) {
             Files.createDirectories(file.getParent());
             Files.writeString(file, GSON.toJson(config) + System.lineSeparator(), StandardCharsets.UTF_8);
