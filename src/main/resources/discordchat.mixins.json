@@ -1,0 +1,16 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "be.jeroen.discordchat.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "server": [
+    "CommandsMixin",
+    "MinecraftServerMixin",
+    "PlayerAdvancementsMixin",
+    "PlayerListMixin",
+    "ServerPlayerMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
