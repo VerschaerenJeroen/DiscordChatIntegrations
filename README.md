@@ -183,35 +183,33 @@ and add a Fabric API rule for it in `renovate.json`.
 
 <br>
 
-`gradle.properties` holds the versions: `mod_version`, `minecraft_version` and `loader_version`.
-The jar's version and the Minecraft version required in `fabric.mod.json` both come from there.
+`gradle.properties` holds `mod_version`, which every Minecraft version shares, and `loader_version`. The jar's
+version and the Minecraft version required in `fabric.mod.json` come from there and from `versions/<version>/`.
 
-To release the branch you are on, run the release script:
+To release, run the release script:
 
 ```sh
 ./release.sh                       # 1.0.5 -> 1.0.6
 ./release.sh minor                 # 1.0.5 -> 1.1.0 (or major)
 ./release.sh --notes notes.md      # use your own release notes instead of the commit subjects
-./release.sh --all-branches        # release main and every mc/* branch in one go
 ./release.sh --dry-run             # show the new tags and release notes, change nothing
 ./release.sh --yes                 # push without asking
 ```
 
-The options can be combined, for example `./release.sh minor --all-branches --notes notes.md`.
+The options can be combined, for example `./release.sh minor --notes notes.md`.
 
-For each branch it looks at the commits since that branch's last release tag. Commits whose subject starts with
-`Chore:` are left out; if nothing else is left, there is nothing to release on that branch and it is skipped.
-Otherwise it:
+It looks at the commits since the last release tag. Commits whose subject starts with `Chore:` are left out; if
+nothing else is left, there is nothing to release. Otherwise it:
 
 1. bumps `mod_version` in `gradle.properties` and adds the new version to the table under [Download](#download),
-2. runs `./gradlew build`, and undoes the bump if it fails,
-3. commits `Release <version>` and creates the annotated tag `v<mod version>+mc<Minecraft version>`, with one
-   changelog line per commit subject, or the contents of the `--notes` file,
-4. asks once before pushing all the new commits and tags.
+2. runs `./gradlew build` for every Minecraft version, and undoes the bump if it fails,
+3. commits `Release <version>` and creates one annotated tag `v<mod version>+mc<Minecraft version>` per Minecraft
+   version, with one changelog line per commit subject, or the contents of the `--notes` file,
+4. asks once before pushing the commit and the tags.
 
 **Release notes.** By default the notes list the commit subjects, which are written for developers. For a release
 that server owners should read carefully, write the notes in a file and pass it with `--notes`. `{version}` and
-`{minecraft_version}` in the file are filled in per branch, so one file works for every branch:
+`{minecraft_version}` in the file are filled in per Minecraft version, so one file works for every tag:
 
 ```markdown
 Drop-in replacement, no config changes needed.
@@ -222,24 +220,10 @@ Drop-in replacement, no config changes needed.
 
 The file does not need to be committed; untracked files never block a release.
 
-The [Release workflow](.github/workflows/release.yml) then checks that the tag matches `gradle.properties`, builds and
-tests the mod, and publishes the GitHub release with the jar attached. The tag message without its first line becomes
-the release notes.
-
-**Minecraft versions and branches.** `main` is for the newest Minecraft version. Older versions that still get fixes
-have their own branch, such as `mc/26.3`. To release a fix there:
-
-```sh
-git switch mc/26.3
-git cherry-pick <commit from main>    # adjust if the code differs between versions
-./release.sh
-```
-
-When a change went to every branch, `./release.sh --all-branches` releases them all at once and returns to the
-branch you started on.
-
-Releases from `mc/*` branches are not marked as the latest release, so the release for the newest Minecraft version
-stays at the top.
+The [Release workflow](.github/workflows/release.yml) then runs once per tag: it checks that the tag matches
+`gradle.properties` and an existing `versions/` folder, builds and tests that Minecraft version, and publishes the
+GitHub release with its jar attached. The tag message without its first line becomes the release notes. Only the
+release for the newest Minecraft version is marked as the latest release.
 
 **Publishing to Modrinth.** The Release workflow also uploads each release to Modrinth once it is set up:
 
