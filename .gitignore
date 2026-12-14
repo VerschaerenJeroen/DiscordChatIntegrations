@@ -2,6 +2,7 @@
 .gradle/
 build/
 out/
+bin/
 
 # Dev server (runServer) and its config, which may contain a bot token
 run/
