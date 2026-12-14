@@ -1,10 +1,19 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["config:recommended"],
-  "baseBranchPatterns": ["main", "/^mc\\//"],
   "schedule": ["before 6am on monday"],
   "commitMessagePrefix": "Chore:",
   "labels": ["dependencies"],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["/^versions/[^/]+/gradle\\.properties$/"],
+      "matchStrings": ["fabric_api_version=(?<currentValue>\\S+)"],
+      "depNameTemplate": "net.fabricmc.fabric-api:fabric-api",
+      "datasourceTemplate": "maven",
+      "registryUrlTemplate": "https://maven.fabricmc.net/"
+    }
+  ],
   "packageRules": [
     {
       "matchPackageNames": ["com.mojang:minecraft"],
@@ -16,12 +25,12 @@
       "registryUrls": ["https://maven.fabricmc.net/"]
     },
     {
-      "matchBaseBranches": ["main"],
+      "matchFileNames": ["versions/26.4/gradle.properties"],
       "matchPackageNames": ["net.fabricmc.fabric-api:fabric-api"],
       "allowedVersions": "/\\+26\\.4$/"
     },
     {
-      "matchBaseBranches": ["mc/26.3"],
+      "matchFileNames": ["versions/26.3/gradle.properties"],
       "matchPackageNames": ["net.fabricmc.fabric-api:fabric-api"],
       "allowedVersions": "/\\+26\\.3$/"
     },
