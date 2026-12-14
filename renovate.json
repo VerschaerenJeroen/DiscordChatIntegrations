@@ -1,0 +1,39 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended"],
+  "baseBranchPatterns": ["main", "/^mc\\//"],
+  "schedule": ["before 6am on monday"],
+  "commitMessagePrefix": "Chore:",
+  "labels": ["dependencies"],
+  "packageRules": [
+    {
+      "matchPackageNames": ["com.mojang:minecraft"],
+      "enabled": false
+    },
+    {
+      "matchDatasources": ["maven"],
+      "matchPackageNames": ["/^net\\.fabricmc[.:]/"],
+      "registryUrls": ["https://maven.fabricmc.net/"]
+    },
+    {
+      "matchBaseBranches": ["main"],
+      "matchPackageNames": ["net.fabricmc.fabric-api:fabric-api"],
+      "allowedVersions": "/\\+26\\.4$/"
+    },
+    {
+      "matchBaseBranches": ["mc/26.3"],
+      "matchPackageNames": ["net.fabricmc.fabric-api:fabric-api"],
+      "allowedVersions": "/\\+26\\.3$/"
+    },
+    {
+      "matchPackageNames": ["org.junit:*", "org.mockito:*", "org.assertj:*"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "test libraries",
+      "automerge": true
+    },
+    {
+      "matchManagers": ["github-actions"],
+      "groupName": "GitHub Actions"
+    }
+  ]
+}

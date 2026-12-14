@@ -230,6 +230,17 @@ stays at the top.
 
 Until both are set, releases are only published on GitHub.
 
+**Dependency updates.** [Renovate](https://docs.renovatebot.com/) opens pull requests for new versions of the
+libraries, Gradle plugins, Gradle itself and the GitHub Actions, on `main` and every `mc/*` branch, on Monday
+mornings. Its settings are in [`renovate.json`](renovate.json):
+
+- Minecraft is never updated automatically; each branch targets one Minecraft version.
+- Fabric API only gets builds for the branch's Minecraft version. When a branch moves to a new Minecraft version,
+  update the `allowedVersions` rule for that branch in `renovate.json`, and add one for each new `mc/*` branch.
+- Minor and patch updates of the test libraries (JUnit, Mockito, AssertJ) are merged automatically once the build
+  passes, since they never end up in the mod jar. Everything else waits for review.
+- Its commits start with `Chore:`, so they are left out of the release notes.
+
 </details>
 
 ## License
