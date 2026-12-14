@@ -1,6 +1,7 @@
 package be.jeroen.discordchat.command;
 
 import be.jeroen.discordchat.DiscordChat;
+import be.jeroen.discordchat.config.ModConfig;
 import com.mojang.brigadier.CommandDispatcher;
 import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.CommandSourceStack;
@@ -14,20 +15,23 @@ public final class DiscordChatCommand {
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("discordchat")
                 .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_ADMINS))
-                .then(Commands.literal("reload").executes(context -> {
-                    CommandSourceStack source = context.getSource();
-                    Thread.ofVirtual().name("DiscordChat-Reload").start(() -> {
-                        boolean reloaded = DiscordChat.bridge().reload();
-                        source.getServer().execute(() -> {
-                            if (reloaded) source.sendSuccess(() -> Component.literal("Discord Chat Integration reloaded"), true);
-                            else source.sendFailure(Component.literal("Could not read config/discordchat.json, see the server log"));
-                        });
-                    });
-                    return 1;
-                }))
-                .then(Commands.literal("status").executes(context -> {
-                    context.getSource().sendSuccess(() -> Component.literal(DiscordChat.bridge().status()), false);
-                    return 1;
-                })));
+                .then(Commands.literal("reload").executes(context -> reload(context.getSource())))
+                .then(Commands.literal("status").executes(context -> status(context.getSource()))));
+    }
+
+    private static int reload(CommandSourceStack source) {
+        Thread.ofVirtual().name("DiscordChat-Reload").start(() -> {
+            boolean reloaded = DiscordChat.bridge().reload();
+            source.getServer().execute(() -> {
+                if (reloaded) source.sendSuccess(() -> Component.literal("Discord Chat Integration reloaded"), true);
+                else source.sendFailure(Component.literal("Could not read config/" + ModConfig.FILE_NAME + ", see the server log"));
+            });
+        });
+        return 1;
+    }
+
+    private static int status(CommandSourceStack source) {
+        source.sendSuccess(() -> Component.literal(DiscordChat.bridge().status()), false);
+        return 1;
     }
 }

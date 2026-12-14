@@ -25,7 +25,7 @@ class ModConfigTest {
         void createsAFileWithDefaultsOnFirstStart() throws IOException {
             Path file = folder.resolve("config/discordchat.json");
 
-            ModConfig config = ModConfig.load(file);
+            ModConfig config = ConfigLoader.load(file);
 
             assertTrue(Files.exists(file));
             assertTrue(config.events.joinLeave);
@@ -37,11 +37,11 @@ class ModConfigTest {
         @Test
         void keepsCommentsWhenNothingChanged() throws IOException {
             Path file = folder.resolve("discordchat.json");
-            ModConfig.load(file);
+            ConfigLoader.load(file);
             String withComment = Files.readString(file).replaceFirst("\\{", "{\n  // my note");
             Files.writeString(file, withComment);
 
-            ModConfig.load(file);
+            ConfigLoader.load(file);
 
             assertTrue(Files.readString(file).contains("// my note"));
         }
@@ -51,7 +51,7 @@ class ModConfigTest {
             Path file = folder.resolve("discordchat.json");
             Files.writeString(file, "{\"serverName\": \" Survival \"}");
 
-            ModConfig config = ModConfig.load(file);
+            ModConfig config = ConfigLoader.load(file);
 
             assertEquals("Survival", config.serverName);
             assertTrue(config.events.deaths);
@@ -64,7 +64,7 @@ class ModConfigTest {
             Files.writeString(file, "{\"botToken\": \"abc.def\", \"channelId\": \"42\", \"sendDeaths\": false, \"chatFormat\": \"x\"}",
                     StandardCharsets.UTF_8);
 
-            ModConfig config = ModConfig.load(file);
+            ModConfig config = ConfigLoader.load(file);
 
             assertEquals("abc.def", config.discord.botToken);
             assertEquals("42", config.discord.channelId);

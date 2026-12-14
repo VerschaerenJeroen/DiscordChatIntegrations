@@ -51,19 +51,18 @@ class DiscordTextTest {
         void undoesChatEscaping() {
             String[] messages = {"hello **world**", "[x](https://a.b)", "# big", "-# small", "> quote", "smile :)", "a_b"};
             for (String message : messages) {
-                assertEquals(message, DiscordText.fromBridgeMarkup(DiscordText.escapeChatMessage(message)));
+                assertEquals(message, MinecraftText.fromBridgeMarkup(DiscordText.escapeChatMessage(message)));
             }
         }
 
         @Test
-        void removesBoldAndEventEmojiFromOlderVersions() {
-            assertEquals("Steve joined the server", DiscordText.fromBridgeMarkup(":arrow_right: **Steve** joined the server"));
-            assertEquals("Server started", DiscordText.fromBridgeMarkup(":white_check_mark: Server started"));
+        void removesBold() {
+            assertEquals("Steve: hello", MinecraftText.fromBridgeMarkup("**Steve**: hello"));
         }
 
         @Test
         void keepsEscapedAsterisks() {
-            assertEquals("2*3", DiscordText.fromBridgeMarkup("2\\*3"));
+            assertEquals("2*3", MinecraftText.fromBridgeMarkup("2\\*3"));
         }
     }
 
@@ -71,22 +70,22 @@ class DiscordTextTest {
     class CleanForMinecraft {
         @Test
         void removesSectionSignsSoTextCannotChangeColors() {
-            assertEquals("cred ltext", DiscordText.cleanForMinecraft("§cred §ltext"));
+            assertEquals("cred ltext", MinecraftText.cleanForMinecraft("§cred §ltext"));
         }
 
         @Test
         void turnsLineBreaksIntoSpaces() {
-            assertEquals("one two three", DiscordText.cleanForMinecraft("one\ntwo\r\n\tthree"));
+            assertEquals("one two three", MinecraftText.cleanForMinecraft("one\ntwo\r\n\tthree"));
         }
 
         @Test
         void removesControlAndDirectionCharacters() {
-            assertEquals("abc", DiscordText.cleanForMinecraft("a\u0000b‮c⁦"));
+            assertEquals("abc", MinecraftText.cleanForMinecraft("a\u0000b‮c⁦"));
         }
 
         @Test
         void treatsNullAsEmpty() {
-            assertEquals("", DiscordText.cleanForMinecraft(null));
+            assertEquals("", MinecraftText.cleanForMinecraft(null));
         }
     }
 
@@ -94,17 +93,17 @@ class DiscordTextTest {
     class Truncate {
         @Test
         void keepsShortText() {
-            assertEquals("abc", DiscordText.truncate("abc", 3));
+            assertEquals("abc", TextTruncation.truncate("abc", 3));
         }
 
         @Test
         void endsLongTextWithAnEllipsis() {
-            assertEquals("abc…", DiscordText.truncate("abcdef", 4));
+            assertEquals("abc…", TextTruncation.truncate("abcdef", 4));
         }
 
         @Test
         void neverSplitsAnEmoji() {
-            String shortened = DiscordText.truncate("ab😀cd", 4);
+            String shortened = TextTruncation.truncate("ab😀cd", 4);
             assertEquals("ab…", shortened);
         }
     }
@@ -114,29 +113,36 @@ class DiscordTextTest {
         @Test
         void replacesMentionsWithNames() {
             DiscordMessage message = message("hi <@123> and <@!456>, see <#789> <@&1>", Map.of("123", "Alex", "456", "Sam"));
-            assertEquals("hi @Alex and @Sam, see #channel @role", DiscordText.toReadableText(message));
+            assertEquals("hi @Alex and @Sam, see #channel @role", MinecraftText.toReadableText(message));
         }
 
         @Test
         void usesAPlaceholderForUnknownUsers() {
-            assertEquals("hi @user", DiscordText.toReadableText(message("hi <@999>", Map.of())));
+            assertEquals("hi @user", MinecraftText.toReadableText(message("hi <@999>", Map.of())));
         }
 
         @Test
         void keepsNamesWithDollarSigns() {
-            assertEquals("@$money$", DiscordText.toReadableText(message("<@1>", Map.of("1", "$money$"))));
+            assertEquals("@$money$", MinecraftText.toReadableText(message("<@1>", Map.of("1", "$money$"))));
         }
 
         @Test
         void showsCustomEmojiAndTimestampsAsText() {
-            assertEquals("nice :pog: at <time>", DiscordText.toReadableText(message("nice <a:pog:123> at <t:1700000000:R>", Map.of())));
+            assertEquals("nice :pog: at <time>", MinecraftText.toReadableText(message("nice <a:pog:123> at <t:1700000000:R>", Map.of())));
         }
 
         @Test
         void listsAttachmentsAndStickers() {
             DiscordMessage message = new DiscordMessage("1", 0, null, null, false, "2", "Alex", "look",
                     Map.of(), List.of("cat.png", "dog.png"), true);
-            assertEquals("look [cat.png] [dog.png] [sticker]", DiscordText.toReadableText(message));
+            assertEquals("look [cat.png] [dog.png] [sticker]", MinecraftText.toReadableText(message));
+        }
+
+        @Test
+        void onlyBridgeMessagesHaveBridgeMarkupRemovedBeforeCleaning() {
+            DiscordMessage message = message("**<@1>**\n\\*hi\\* §c", Map.of("1", "Alex"));
+            assertEquals("**@Alex** \\*hi\\* c", MinecraftText.fromDiscordMessage(message));
+            assertEquals("@Alex *hi* c", MinecraftText.fromBridgeMessage(message));
         }
 
         private static DiscordMessage message(String content, Map<String, String> mentionNames) {

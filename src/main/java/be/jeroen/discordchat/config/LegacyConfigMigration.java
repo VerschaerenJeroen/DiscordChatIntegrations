@@ -3,60 +3,56 @@ package be.jeroen.discordchat.config;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
-final class LegacyConfigMigration {
-    private static final String[][] MOVES = {
-            {"botToken", "discord.botToken"},
-            {"channelId", "discord.channelId"},
-            {"webhookUrl", "discord.webhookUrl"},
-            {"sendJoinLeave", "events.joinLeave"},
-            {"sendDeaths", "events.deaths"},
-            {"sendAdvancements", "events.advancements"},
-            {"sendServerStartStop", "events.serverStartStop"},
-            {"toDiscord.joinLeave", "events.joinLeave"},
-            {"toDiscord.deaths", "events.deaths"},
-            {"toDiscord.advancements", "events.advancements"},
-            {"toDiscord.serverStartStop", "events.serverStartStop"},
-    };
+import java.util.List;
 
-    private static final String[] REMOVED_OPTIONS = {
+final class LegacyConfigMigration {
+    private static final List<Move> MOVES = List.of(
+            new Move("botToken", "discord.botToken"),
+            new Move("channelId", "discord.channelId"),
+            new Move("webhookUrl", "discord.webhookUrl"),
+            new Move("sendJoinLeave", "events.joinLeave"),
+            new Move("sendDeaths", "events.deaths"),
+            new Move("sendAdvancements", "events.advancements"),
+            new Move("sendServerStartStop", "events.serverStartStop"),
+            new Move("toDiscord.joinLeave", "events.joinLeave"),
+            new Move("toDiscord.deaths", "events.deaths"),
+            new Move("toDiscord.advancements", "events.advancements"),
+            new Move("toDiscord.serverStartStop", "events.serverStartStop"));
+
+    private static final List<String> REMOVED_OPTIONS = List.of(
             "toDiscord", "toMinecraft", "sendChat", "receiveMessages", "relayBotMessages", "listCommand",
             "chatFormat", "joinFormat", "leaveFormat", "deathFormat", "advancementFormat", "serverStartedFormat",
             "serverStoppedFormat", "webhookUsername", "webhookAvatarUrl", "webhookServerUsername",
-            "webhookServerAvatarUrl", "discordFormat", "botFormat",
-    };
+            "webhookServerAvatarUrl", "discordFormat", "botFormat");
+
+    private record Move(String source, String destination) {
+    }
 
     private LegacyConfigMigration() {
     }
 
     static boolean migrate(JsonObject root) {
+        boolean moved = moveRenamedOptions(root);
+        boolean removed = removeDroppedOptions(root);
+        return moved || removed;
+    }
+
+    private static boolean moveRenamedOptions(JsonObject root) {
         boolean changed = false;
-        for (String[] move : MOVES) {
-            JsonElement value = remove(root, move[0]);
+        for (Move move : MOVES) {
+            JsonElement value = JsonPaths.remove(root, move.source());
             if (value == null) continue;
+            JsonPaths.putIfAbsent(root, move.destination(), value);
             changed = true;
-            String[] path = move[1].split("\\.");
-            JsonObject target = root;
-            for (int depth = 0; depth < path.length - 1; depth++) {
-                JsonObject child = target.get(path[depth]) instanceof JsonObject existing ? existing : new JsonObject();
-                target.add(path[depth], child);
-                target = child;
-            }
-            String key = path[path.length - 1];
-            if (!target.has(key)) target.add(key, value);
-        }
-        for (String option : REMOVED_OPTIONS) {
-            if (root.remove(option) != null) changed = true;
         }
         return changed;
     }
 
-    private static JsonElement remove(JsonObject root, String dottedPath) {
-        String[] path = dottedPath.split("\\.");
-        JsonObject parent = root;
-        for (int depth = 0; depth < path.length - 1; depth++) {
-            if (!(parent.get(path[depth]) instanceof JsonObject child)) return null;
-            parent = child;
+    private static boolean removeDroppedOptions(JsonObject root) {
+        boolean changed = false;
+        for (String option : REMOVED_OPTIONS) {
+            if (root.remove(option) != null) changed = true;
         }
-        return parent.remove(path[path.length - 1]);
+        return changed;
     }
 }
