@@ -175,8 +175,56 @@ a Stonecutter comment picks the right lines:
 `./gradlew "Set active project to 26.3"`, which comments and uncomments those lines. Run
 `./gradlew "Reset active project"` before committing, so `src/` is always committed for 26.4.
 
-To add a Minecraft version, add it to `versions` in `settings.gradle`, create `versions/<version>/gradle.properties`,
-and add a Fabric API rule for it in `renovate.json`.
+<details>
+<summary><b>Adding a Minecraft version</b></summary>
+
+<br>
+
+The steps below use 26.5 as the example.
+
+1. **Add the version.** Add it to the list in `settings.gradle`: `versions '26.3', '26.4', '26.5'`. Then create
+   `versions/26.5/gradle.properties`:
+
+   ```properties
+   minecraft_version=26.5
+   fabric_api_version=<Fabric API build for 26.5>
+   ```
+
+   The Fabric API version is listed on <https://fabricmc.net/develop>. If that page also lists a newer Fabric Loader,
+   raise `loader_version` in the root `gradle.properties`, which every version shares.
+
+2. **Make it compile.** Run `./gradlew build`. Where the new version changed something, wrap the lines in a
+   Stonecutter comment:
+
+   ```java
+   //? if >=26.5 {
+   newCode();
+   //?} else
+   //oldCode();
+   ```
+
+   Run `./gradlew "Set active project to 26.5"` to edit the code as it is for 26.5, and
+   `./gradlew "Reset active project"` before committing. Try it in game with `./gradlew :26.5:runServer`.
+
+3. **Make it the main version** once it works. Run `./gradlew "Set active project to 26.5"`, then set
+   `vcsVersion = '26.5'` in `settings.gradle` and check that `stonecutter.gradle` says `stonecutter.active '26.5'`.
+   From then on, `src/` is written for 26.5.
+
+4. **Dependency updates.** Copy one of the Fabric API rules in `renovate.json` and change both versions to 26.5.
+   Without that rule, Renovate could move the folder to a Fabric API build for another Minecraft version.
+
+5. **README.** Add the version to the Minecraft badge at the top. The release script does not add rows for new
+   Minecraft versions to the table under [Download](#download), so add the new row after its first release.
+
+6. **Release.** `./release.sh` finds the new folder by itself and creates a `v<mod version>+mc26.5` tag alongside the
+   others. The Release workflow marks the release for the newest Minecraft version as the latest, and the Modrinth
+   upload fills in the matching game versions.
+
+**Dropping a version** works the other way round: remove it from `settings.gradle`, delete its `versions/` folder
+and remove its rule from `renovate.json`. Conditions that only existed for that version can then become plain code;
+once 26.3 is gone, for example, the `//? if >=26.4` lines in `DiscordChatCommand` are no longer needed.
+
+</details>
 
 <details>
 <summary><b>Releasing a new version</b></summary>
