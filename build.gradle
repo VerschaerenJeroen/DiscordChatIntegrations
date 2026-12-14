@@ -58,10 +58,10 @@ spotless {
 }
 
 processResources {
-    inputs.property 'version', project.version
-    inputs.property 'minecraft_version', project.minecraft_version
+    def expansions = [version: project.version.toString(), minecraft_version: project.minecraft_version]
+    inputs.properties expansions
     filesMatching('fabric.mod.json') {
-        expand 'version': project.version, 'minecraft_version': project.minecraft_version
+        expand expansions
     }
 }
 
