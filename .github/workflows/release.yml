@@ -70,9 +70,10 @@ jobs:
           **Requirements**
           - Minecraft ${MINECRAFT_VERSION}
           - Fabric Loader ${LOADER_REQUIREMENT} or newer
+          - Fabric API
           - Java 25
 
-          Server-side only; Fabric API is not required.
+          Server-side only.
           EOF
           gh release create "$GITHUB_REF_NAME" \
             "build/libs/discord-chat-integration-${MOD_VERSION}+mc${MINECRAFT_VERSION}.jar" \
@@ -112,7 +113,7 @@ jobs:
               "name": f"{os.environ['MOD_VERSION']} for Minecraft {minecraft_version}",
               "version_number": f"{os.environ['MOD_VERSION']}+mc{minecraft_version}",
               "changelog": changelog,
-              "dependencies": [],
+              "dependencies": [{"project_id": "P7dR8mSH", "dependency_type": "required"}],
               "game_versions": game_versions,
               "version_type": "release",
               "loaders": ["fabric"],
