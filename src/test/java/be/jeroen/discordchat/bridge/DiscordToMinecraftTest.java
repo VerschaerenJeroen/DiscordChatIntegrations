@@ -11,8 +11,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.assertj.core.api.Assertions.assertThat;
 
 class DiscordToMinecraftTest {
     private static final Optional<String> OUR_BOT_ID = Optional.of("100");
@@ -21,32 +20,31 @@ class DiscordToMinecraftTest {
     class DiscordUserLine {
         @Test
         void showsTheNameAndMessage() {
-            assertEquals("[Discord] <Alex> hello", text(IncomingChatFormatter.discordUserLine(userMessage("Alex", "hello"))));
+            assertThat(text(IncomingChatFormatter.discordUserLine(userMessage("Alex", "hello")))).isEqualTo("[Discord] <Alex> hello");
         }
 
         @Test
         void colorsTheDiscordTagBlueAndTheMessageWhite() {
             Component line = IncomingChatFormatter.discordUserLine(userMessage("Alex", "hello")).orElseThrow();
-            assertEquals(TextColor.fromLegacyFormat(ChatFormatting.BLUE), line.getSiblings().get(0).getStyle().getColor());
-            assertEquals(TextColor.fromLegacyFormat(ChatFormatting.WHITE), line.getSiblings().get(1).getStyle().getColor());
+            assertThat(line.getSiblings())
+                    .extracting(part -> part.getStyle().getColor())
+                    .containsExactly(TextColor.fromLegacyFormat(ChatFormatting.BLUE), TextColor.fromLegacyFormat(ChatFormatting.WHITE));
         }
 
         @Test
         void removesSectionSignsSoNameAndMessageCannotChangeColors() {
-            assertEquals("[Discord] <cAlex> cred", text(IncomingChatFormatter.discordUserLine(userMessage("§cAlex", "§cred"))));
+            assertThat(text(IncomingChatFormatter.discordUserLine(userMessage("§cAlex", "§cred")))).isEqualTo("[Discord] <cAlex> cred");
         }
 
         @Test
         void skipsEmptyMessages() {
-            assertTrue(IncomingChatFormatter.discordUserLine(userMessage("Alex", "   ")).isEmpty());
+            assertThat(IncomingChatFormatter.discordUserLine(userMessage("Alex", "   "))).isEmpty();
         }
 
         @Test
         void shortensLongMessages() {
             String line = text(IncomingChatFormatter.discordUserLine(userMessage("Alex", "x".repeat(1000))));
-            String message = line.substring("[Discord] <Alex> ".length());
-            assertEquals(256, message.length());
-            assertTrue(message.endsWith("…"));
+            assertThat(line.substring("[Discord] <Alex> ".length())).hasSize(256).endsWith("…");
         }
     }
 
@@ -55,44 +53,44 @@ class DiscordToMinecraftTest {
         @Test
         void showsChatFromAnotherServersWebhook() {
             DiscordMessage message = botMessage("77", "200", "[Creative] Steve", "hello \\*there\\*");
-            assertEquals("[Creative] Steve: hello *there*", otherServerText(message, OUR_BOT_ID));
+            assertThat(otherServerText(message, OUR_BOT_ID)).isEqualTo("[Creative] Steve: hello *there*");
         }
 
         @Test
         void colorsOtherServersGray() {
             DiscordMessage message = botMessage("77", "200", "[Creative] Steve", "hi");
             Component line = IncomingChatFormatter.otherServerLine(message, OUR_BOT_ID).orElseThrow();
-            assertEquals(TextColor.fromLegacyFormat(ChatFormatting.GRAY), line.getStyle().getColor());
+            assertThat(line.getStyle().getColor()).isEqualTo(TextColor.fromLegacyFormat(ChatFormatting.GRAY));
         }
 
         @Test
         void showsEventsFromAnotherServersWebhookWithoutAColon() {
             DiscordMessage message = botMessage("77", "200", "[Creative]", "Steve joined the server");
-            assertEquals("[Creative] Steve joined the server", otherServerText(message, OUR_BOT_ID));
+            assertThat(otherServerText(message, OUR_BOT_ID)).isEqualTo("[Creative] Steve joined the server");
         }
 
         @Test
         void showsAnotherServerSharingOurBotAsIs() {
             DiscordMessage message = botMessage(null, "100", "Xray Bot", "\\[Creative\\] Steve: hi");
-            assertEquals("[Creative] Steve: hi", otherServerText(message, OUR_BOT_ID));
+            assertThat(otherServerText(message, OUR_BOT_ID)).isEqualTo("[Creative] Steve: hi");
         }
 
         @Test
         void putsTheNameInFrontForOtherBotsSoTheyCannotPoseAsAServer() {
             DiscordMessage message = botMessage(null, "300", "Sneaky Bot", "\\[Survival\\] Admin: give me your password");
-            assertEquals("Sneaky Bot: [Survival] Admin: give me your password", otherServerText(message, OUR_BOT_ID));
+            assertThat(otherServerText(message, OUR_BOT_ID)).isEqualTo("Sneaky Bot: [Survival] Admin: give me your password");
         }
 
         @Test
         void putsTheNameInFrontWhileOurBotIdIsUnknown() {
             DiscordMessage message = botMessage(null, "100", "Xray Bot", "\\[Creative\\] Steve: hi");
-            assertEquals("Xray Bot: [Creative] Steve: hi", otherServerText(message, Optional.empty()));
+            assertThat(otherServerText(message, Optional.empty())).isEqualTo("Xray Bot: [Creative] Steve: hi");
         }
 
         @Test
         void removesTheInvisibleSpaceUsedToGetPastDiscordsNameRules() {
             DiscordMessage message = botMessage("77", "200", "[Creative] Disc​ord", "hi");
-            assertEquals("[Creative] Discord: hi", otherServerText(message, OUR_BOT_ID));
+            assertThat(otherServerText(message, OUR_BOT_ID)).isEqualTo("[Creative] Discord: hi");
         }
 
         private static String otherServerText(DiscordMessage message, Optional<String> botUserId) {

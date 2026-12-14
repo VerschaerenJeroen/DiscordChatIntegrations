@@ -9,9 +9,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.assertj.core.api.Assertions.assertThat;
 
 class ModConfigTest {
     private static final String WEBHOOK_URL = "https://discord.com/api/webhooks/123456/abc-DEF_789";
@@ -27,11 +25,11 @@ class ModConfigTest {
 
             ModConfig config = ConfigLoader.load(file);
 
-            assertTrue(Files.exists(file));
-            assertTrue(config.events.joinLeave);
-            assertEquals("", config.discord.botToken);
-            assertFalse(config.hasBot());
-            assertFalse(config.hasWebhook());
+            assertThat(file).exists();
+            assertThat(config.events.joinLeave).isTrue();
+            assertThat(config.discord.botToken).isEmpty();
+            assertThat(config.hasBot()).isFalse();
+            assertThat(config.hasWebhook()).isFalse();
         }
 
         @Test
@@ -43,7 +41,7 @@ class ModConfigTest {
 
             ConfigLoader.load(file);
 
-            assertTrue(Files.readString(file).contains("// my note"));
+            assertThat(file).content().contains("// my note");
         }
 
         @Test
@@ -53,9 +51,9 @@ class ModConfigTest {
 
             ModConfig config = ConfigLoader.load(file);
 
-            assertEquals("Survival", config.serverName);
-            assertTrue(config.events.deaths);
-            assertTrue(Files.readString(file).contains("\"events\""));
+            assertThat(config.serverName).isEqualTo("Survival");
+            assertThat(config.events.deaths).isTrue();
+            assertThat(file).content().contains("\"events\"");
         }
 
         @Test
@@ -66,11 +64,11 @@ class ModConfigTest {
 
             ModConfig config = ConfigLoader.load(file);
 
-            assertEquals("abc.def", config.discord.botToken);
-            assertEquals("42", config.discord.channelId);
-            assertFalse(config.events.deaths);
-            assertFalse(Files.readString(file).contains("chatFormat"));
-            assertTrue(Files.readString(folder.resolve("discordchat.json.old")).contains("chatFormat"));
+            assertThat(config.discord.botToken).isEqualTo("abc.def");
+            assertThat(config.discord.channelId).isEqualTo("42");
+            assertThat(config.events.deaths).isFalse();
+            assertThat(file).content().doesNotContain("chatFormat");
+            assertThat(folder.resolve("discordchat.json.old")).content().contains("chatFormat");
         }
     }
 
@@ -78,26 +76,26 @@ class ModConfigTest {
     class Checks {
         @Test
         void acceptsRealWebhookUrls() {
-            assertTrue(withWebhook(WEBHOOK_URL).hasWebhook());
-            assertTrue(withWebhook("https://canary.discord.com/api/v10/webhooks/1/token?thread_id=5").hasWebhook());
-            assertTrue(withWebhook("https://discordapp.com/api/webhooks/1/token").hasWebhook());
+            assertThat(withWebhook(WEBHOOK_URL).hasWebhook()).isTrue();
+            assertThat(withWebhook("https://canary.discord.com/api/v10/webhooks/1/token?thread_id=5").hasWebhook()).isTrue();
+            assertThat(withWebhook("https://discordapp.com/api/webhooks/1/token").hasWebhook()).isTrue();
         }
 
         @Test
         void refusesOtherUrls() {
-            assertFalse(withWebhook("http://discord.com/api/webhooks/1/token").hasWebhook());
-            assertFalse(withWebhook("https://evil.example/api/webhooks/1/token").hasWebhook());
-            assertFalse(withWebhook("https://discord.com/api/webhooks/1/to ken").hasWebhook());
-            assertFalse(withWebhook("").hasWebhook());
+            assertThat(withWebhook("http://discord.com/api/webhooks/1/token").hasWebhook()).isFalse();
+            assertThat(withWebhook("https://evil.example/api/webhooks/1/token").hasWebhook()).isFalse();
+            assertThat(withWebhook("https://discord.com/api/webhooks/1/to ken").hasWebhook()).isFalse();
+            assertThat(withWebhook("").hasWebhook()).isFalse();
         }
 
         @Test
         void needsATokenAndANumericChannelIdForTheBot() {
-            assertTrue(withBot("MTIz.abc-_.xyz", "123456789012345678").hasBot());
-            assertFalse(withBot("", "123").hasBot());
-            assertFalse(withBot("token", "").hasBot());
-            assertFalse(withBot("token", "#general").hasBot());
-            assertFalse(withBot("tok en", "123").hasBot());
+            assertThat(withBot("MTIz.abc-_.xyz", "123456789012345678").hasBot()).isTrue();
+            assertThat(withBot("", "123").hasBot()).isFalse();
+            assertThat(withBot("token", "").hasBot()).isFalse();
+            assertThat(withBot("token", "#general").hasBot()).isFalse();
+            assertThat(withBot("tok en", "123").hasBot()).isFalse();
         }
 
         private static ModConfig withWebhook(String url) {

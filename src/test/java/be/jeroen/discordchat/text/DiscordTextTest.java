@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 import java.util.Map;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.assertj.core.api.Assertions.assertThat;
 
 class DiscordTextTest {
 
@@ -15,33 +15,33 @@ class DiscordTextTest {
     class EscapeChatMessage {
         @Test
         void escapesFormatting() {
-            assertEquals("hello \\*\\*world\\*\\* \\_hi\\_ \\~\\~x\\~\\~ \\|\\|spoiler\\|\\|",
-                    DiscordText.escapeChatMessage("hello **world** _hi_ ~~x~~ ||spoiler||"));
+            assertThat(DiscordText.escapeChatMessage("hello **world** _hi_ ~~x~~ ||spoiler||"))
+                    .isEqualTo("hello \\*\\*world\\*\\* \\_hi\\_ \\~\\~x\\~\\~ \\|\\|spoiler\\|\\|");
         }
 
         @Test
         void breaksDisguisedLinks() {
-            assertEquals("\\[free diamonds\\]\\(https://evil.example/x_y)",
-                    DiscordText.escapeChatMessage("[free diamonds](https://evil.example/x_y)"));
+            assertThat(DiscordText.escapeChatMessage("[free diamonds](https://evil.example/x_y)"))
+                    .isEqualTo("\\[free diamonds\\]\\(https://evil.example/x_y)");
         }
 
         @Test
         void leavesLinksIntact() {
-            assertEquals("see https://example.com/a_b*c and ok\\_ok",
-                    DiscordText.escapeChatMessage("see https://example.com/a_b*c and ok_ok"));
+            assertThat(DiscordText.escapeChatMessage("see https://example.com/a_b*c and ok_ok"))
+                    .isEqualTo("see https://example.com/a_b*c and ok\\_ok");
         }
 
         @Test
         void escapesHeadingsQuotesAndSubtextAtTheStart() {
-            assertEquals("\\# big", DiscordText.escapeChatMessage("# big"));
-            assertEquals("\\> quote", DiscordText.escapeChatMessage("> quote"));
-            assertEquals("\\-# small", DiscordText.escapeChatMessage("-# small"));
-            assertEquals("  \\# indented", DiscordText.escapeChatMessage("  # indented"));
+            assertThat(DiscordText.escapeChatMessage("# big")).isEqualTo("\\# big");
+            assertThat(DiscordText.escapeChatMessage("> quote")).isEqualTo("\\> quote");
+            assertThat(DiscordText.escapeChatMessage("-# small")).isEqualTo("\\-# small");
+            assertThat(DiscordText.escapeChatMessage("  # indented")).isEqualTo("  \\# indented");
         }
 
         @Test
         void leavesTheSameCharactersAloneElsewhere() {
-            assertEquals("a - b # c > d", DiscordText.escapeChatMessage("a - b # c > d"));
+            assertThat(DiscordText.escapeChatMessage("a - b # c > d")).isEqualTo("a - b # c > d");
         }
     }
 
@@ -49,20 +49,19 @@ class DiscordTextTest {
     class FromBridgeMarkup {
         @Test
         void undoesChatEscaping() {
-            String[] messages = {"hello **world**", "[x](https://a.b)", "# big", "-# small", "> quote", "smile :)", "a_b"};
-            for (String message : messages) {
-                assertEquals(message, MinecraftText.fromBridgeMarkup(DiscordText.escapeChatMessage(message)));
-            }
+            List<String> messages = List.of("hello **world**", "[x](https://a.b)", "# big", "-# small", "> quote", "smile :)", "a_b");
+            assertThat(messages).allSatisfy(message ->
+                    assertThat(MinecraftText.fromBridgeMarkup(DiscordText.escapeChatMessage(message))).isEqualTo(message));
         }
 
         @Test
         void removesBold() {
-            assertEquals("Steve: hello", MinecraftText.fromBridgeMarkup("**Steve**: hello"));
+            assertThat(MinecraftText.fromBridgeMarkup("**Steve**: hello")).isEqualTo("Steve: hello");
         }
 
         @Test
         void keepsEscapedAsterisks() {
-            assertEquals("2*3", MinecraftText.fromBridgeMarkup("2\\*3"));
+            assertThat(MinecraftText.fromBridgeMarkup("2\\*3")).isEqualTo("2*3");
         }
     }
 
@@ -70,22 +69,22 @@ class DiscordTextTest {
     class CleanForMinecraft {
         @Test
         void removesSectionSignsSoTextCannotChangeColors() {
-            assertEquals("cred ltext", MinecraftText.cleanForMinecraft("§cred §ltext"));
+            assertThat(MinecraftText.cleanForMinecraft("§cred §ltext")).isEqualTo("cred ltext");
         }
 
         @Test
         void turnsLineBreaksIntoSpaces() {
-            assertEquals("one two three", MinecraftText.cleanForMinecraft("one\ntwo\r\n\tthree"));
+            assertThat(MinecraftText.cleanForMinecraft("one\ntwo\r\n\tthree")).isEqualTo("one two three");
         }
 
         @Test
         void removesControlAndDirectionCharacters() {
-            assertEquals("abc", MinecraftText.cleanForMinecraft("a\u0000b‮c⁦"));
+            assertThat(MinecraftText.cleanForMinecraft("a\u0000b‮c⁦")).isEqualTo("abc");
         }
 
         @Test
         void treatsNullAsEmpty() {
-            assertEquals("", MinecraftText.cleanForMinecraft(null));
+            assertThat(MinecraftText.cleanForMinecraft(null)).isEmpty();
         }
     }
 
@@ -93,18 +92,17 @@ class DiscordTextTest {
     class Truncate {
         @Test
         void keepsShortText() {
-            assertEquals("abc", TextTruncation.truncate("abc", 3));
+            assertThat(TextTruncation.truncate("abc", 3)).isEqualTo("abc");
         }
 
         @Test
         void endsLongTextWithAnEllipsis() {
-            assertEquals("abc…", TextTruncation.truncate("abcdef", 4));
+            assertThat(TextTruncation.truncate("abcdef", 4)).isEqualTo("abc…");
         }
 
         @Test
         void neverSplitsAnEmoji() {
-            String shortened = TextTruncation.truncate("ab😀cd", 4);
-            assertEquals("ab…", shortened);
+            assertThat(TextTruncation.truncate("ab😀cd", 4)).isEqualTo("ab…");
         }
     }
 
@@ -113,36 +111,37 @@ class DiscordTextTest {
         @Test
         void replacesMentionsWithNames() {
             DiscordMessage message = message("hi <@123> and <@!456>, see <#789> <@&1>", Map.of("123", "Alex", "456", "Sam"));
-            assertEquals("hi @Alex and @Sam, see #channel @role", MinecraftText.toReadableText(message));
+            assertThat(MinecraftText.toReadableText(message)).isEqualTo("hi @Alex and @Sam, see #channel @role");
         }
 
         @Test
         void usesAPlaceholderForUnknownUsers() {
-            assertEquals("hi @user", MinecraftText.toReadableText(message("hi <@999>", Map.of())));
+            assertThat(MinecraftText.toReadableText(message("hi <@999>", Map.of()))).isEqualTo("hi @user");
         }
 
         @Test
         void keepsNamesWithDollarSigns() {
-            assertEquals("@$money$", MinecraftText.toReadableText(message("<@1>", Map.of("1", "$money$"))));
+            assertThat(MinecraftText.toReadableText(message("<@1>", Map.of("1", "$money$")))).isEqualTo("@$money$");
         }
 
         @Test
         void showsCustomEmojiAndTimestampsAsText() {
-            assertEquals("nice :pog: at <time>", MinecraftText.toReadableText(message("nice <a:pog:123> at <t:1700000000:R>", Map.of())));
+            assertThat(MinecraftText.toReadableText(message("nice <a:pog:123> at <t:1700000000:R>", Map.of())))
+                    .isEqualTo("nice :pog: at <time>");
         }
 
         @Test
         void listsAttachmentsAndStickers() {
             DiscordMessage message = new DiscordMessage("1", 0, null, null, false, "2", "Alex", "look",
                     Map.of(), List.of("cat.png", "dog.png"), true);
-            assertEquals("look [cat.png] [dog.png] [sticker]", MinecraftText.toReadableText(message));
+            assertThat(MinecraftText.toReadableText(message)).isEqualTo("look [cat.png] [dog.png] [sticker]");
         }
 
         @Test
         void onlyBridgeMessagesHaveBridgeMarkupRemovedBeforeCleaning() {
             DiscordMessage message = message("**<@1>**\n\\*hi\\* §c", Map.of("1", "Alex"));
-            assertEquals("**@Alex** \\*hi\\* c", MinecraftText.fromDiscordMessage(message));
-            assertEquals("@Alex *hi* c", MinecraftText.fromBridgeMessage(message));
+            assertThat(MinecraftText.fromDiscordMessage(message)).isEqualTo("**@Alex** \\*hi\\* c");
+            assertThat(MinecraftText.fromBridgeMessage(message)).isEqualTo("@Alex *hi* c");
         }
 
         private static DiscordMessage message(String content, Map<String, String> mentionNames) {
