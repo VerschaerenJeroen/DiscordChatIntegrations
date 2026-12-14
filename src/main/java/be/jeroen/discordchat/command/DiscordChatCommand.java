@@ -3,6 +3,7 @@ package be.jeroen.discordchat.command;
 import be.jeroen.discordchat.DiscordChat;
 import be.jeroen.discordchat.config.ModConfig;
 import com.mojang.brigadier.CommandDispatcher;
+//? if >=26.4
 import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -14,7 +15,10 @@ public final class DiscordChatCommand {
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("discordchat")
+                //? if >=26.4 {
                 .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_ADMINS))
+                //?} else
+                //.requires(Commands.hasPermission(Commands.LEVEL_ADMINS))
                 .then(Commands.literal("reload").executes(context -> reload(context.getSource())))
                 .then(Commands.literal("status").executes(context -> status(context.getSource()))));
     }

@@ -154,9 +154,29 @@ Requires **JDK 25**.
 ./gradlew build
 ```
 
-The jar lands in `build/libs/`, e.g. `discord-chat-integration-1.1.0+mc26.4.jar`.
-`./gradlew runServer` starts a dev server in `run/`.
-`./gradlew test` runs the unit tests; `build` runs them too.
+This builds and tests the mod for every supported Minecraft version. Each jar lands in its version's folder, e.g.
+`versions/26.4/build/libs/discord-chat-integration-1.1.0+mc26.4.jar`.
+`./gradlew :26.4:runServer` starts a dev server in `versions/26.4/run/`; `./gradlew :26.4:test` runs the unit tests
+for one version.
+
+**Minecraft versions.** All versions are built from the same code in `src/` with
+[Stonecutter](https://stonecutter.kikugie.dev/). Each version has a folder under `versions/` whose `gradle.properties`
+holds `minecraft_version` and `fabric_api_version`; everything else is shared. Where the code differs between versions,
+a Stonecutter comment picks the right lines:
+
+```java
+//? if >=26.4 {
+.requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_ADMINS))
+//?} else
+//.requires(Commands.hasPermission(Commands.LEVEL_ADMINS))
+```
+
+`src/` is written for the active version, 26.4. To work on another version in the IDE, run
+`./gradlew "Set active project to 26.3"`, which comments and uncomments those lines. Run
+`./gradlew "Reset active project"` before committing, so `src/` is always committed for 26.4.
+
+To add a Minecraft version, add it to `versions` in `settings.gradle`, create `versions/<version>/gradle.properties`,
+and add a Fabric API rule for it in `renovate.json`.
 
 <details>
 <summary><b>Releasing a new version</b></summary>

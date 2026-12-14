@@ -1,0 +1,27 @@
+plugins {
+    id 'dev.kikugie.stonecutter'
+    id 'com.diffplug.spotless' version "${spotless_version}"
+}
+
+stonecutter.active '26.4'
+
+repositories {
+    mavenCentral()
+}
+
+spotless {
+    lineEndings = com.diffplug.spotless.LineEnding.UNIX
+    java {
+        target 'src/*/java/**/*.java'
+        removeUnusedImports()
+        leadingTabsToSpaces(4)
+        trimTrailingWhitespace()
+        endWithNewline()
+    }
+    groovyGradle {
+        target '*.gradle'
+        leadingTabsToSpaces(4)
+        trimTrailingWhitespace()
+        endWithNewline()
+    }
+}

@@ -1,6 +1,5 @@
 plugins {
     id 'net.fabricmc.fabric-loom' version "${loom_version}"
-    id 'com.diffplug.spotless' version "${spotless_version}"
 }
 
 version = "${project.mod_version}+mc${project.minecraft_version}"
@@ -37,23 +36,6 @@ test {
     doFirst {
         workingDir.mkdirs()
         jvmArgs "-javaagent:${configurations.mockitoAgent.asPath}", '-Xshare:off'
-    }
-}
-
-spotless {
-    lineEndings = com.diffplug.spotless.LineEnding.UNIX
-    java {
-        target 'src/*/java/**/*.java'
-        removeUnusedImports()
-        leadingTabsToSpaces(4)
-        trimTrailingWhitespace()
-        endWithNewline()
-    }
-    groovyGradle {
-        target '*.gradle'
-        leadingTabsToSpaces(4)
-        trimTrailingWhitespace()
-        endWithNewline()
     }
 }
 
