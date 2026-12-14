@@ -17,7 +17,7 @@ What players say in game shows up in Discord, and what people say in Discord sho
 ## Highlights
 
 - **Server-side only.** Players don't need to install anything.
-- **No dependencies.** Only Fabric Loader is needed: no Fabric API, no other mods. Discord is reached
+- **Lightweight.** Only Fabric Loader and Fabric API are needed, no other mods or libraries. Discord is reached
   through the JDK's own HTTP and WebSocket client.
 - **Player names and skins in Discord.** With a webhook, chat is posted under each player's name with their skin as the avatar.
 - **Safe by default.** `@everyone`, role and user pings from in-game chat are always blocked, and Markdown in chat is
@@ -27,7 +27,7 @@ What players say in game shows up in Discord, and what people say in Discord sho
 ## Download
 
 Get the jar from the [**Releases**](https://github.com/VerschaerenJeroen/DiscordChatIntegrations/releases) page
-and put it in the server's `mods` folder.
+and put it in the server's `mods` folder, together with [Fabric API](https://modrinth.com/mod/fabric-api).
 
 | Mod version | Minecraft | Fabric Loader | Java |
 |:-----------:|:---------:|:-------------:|:----:|

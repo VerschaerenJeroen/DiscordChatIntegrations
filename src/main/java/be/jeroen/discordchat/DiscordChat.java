@@ -4,6 +4,7 @@ import be.jeroen.discordchat.bridge.DiscordBridge;
 import be.jeroen.discordchat.bridge.MinecraftToDiscord;
 import be.jeroen.discordchat.config.ModConfig;
 import be.jeroen.discordchat.discord.rest.UserAgent;
+import be.jeroen.discordchat.event.FabricEventRegistration;
 import net.fabricmc.api.DedicatedServerModInitializer;
 import net.fabricmc.loader.api.FabricLoader;
 
@@ -25,6 +26,7 @@ public final class DiscordChat implements DedicatedServerModInitializer {
     @Override
     public void onInitializeServer() {
         BRIDGE.loadConfig();
+        FabricEventRegistration.registerAll(BRIDGE);
     }
 
     private static String modVersion() {

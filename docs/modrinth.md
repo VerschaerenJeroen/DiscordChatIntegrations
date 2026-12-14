@@ -1,7 +1,7 @@
 **Link one Discord channel with your Minecraft server chat.** What players say in game shows up in Discord, and what
 people say in Discord shows up in game.
 
-A small, server-side mod with **no dependencies**: no Fabric API, no other mods, no extra libraries.
+A small, server-side mod that only needs **Fabric API**: no other mods, no extra libraries.
 Players don't need to install anything.
 
 ## Features
@@ -66,5 +66,6 @@ When using webhooks, give each server **its own webhook**.
 ## Requirements
 
 - Fabric Loader 0.17.0 or newer
+- Fabric API
 - Java 25
 - Server-side only
