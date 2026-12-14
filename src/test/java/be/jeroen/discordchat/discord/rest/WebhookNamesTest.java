@@ -2,24 +2,24 @@ package be.jeroen.discordchat.discord.rest;
 
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.assertj.core.api.Assertions.assertThat;
 
 class WebhookNamesTest {
 
     @Test
     void leavesNormalNamesAlone() {
-        assertEquals("[Survival] Steve", WebhookNames.safeName("[Survival] Steve"));
+        assertThat(WebhookNames.safeName("[Survival] Steve")).isEqualTo("[Survival] Steve");
     }
 
     @Test
     void breaksUpWordsDiscordRefusesInWebhookNames() {
-        assertEquals("Disc​ord fan", WebhookNames.safeName("Discord fan"));
-        assertEquals("cl​yde", WebhookNames.safeName("clyde"));
+        assertThat(WebhookNames.safeName("Discord fan")).isEqualTo("Disc​ord fan");
+        assertThat(WebhookNames.safeName("clyde")).isEqualTo("cl​yde");
     }
 
     @Test
     void changesNamesThatWouldLookLikeMassPings() {
-        assertEquals("everyone​", WebhookNames.safeName("everyone"));
-        assertEquals("HERE​", WebhookNames.safeName("HERE"));
+        assertThat(WebhookNames.safeName("everyone")).isEqualTo("everyone​");
+        assertThat(WebhookNames.safeName("HERE")).isEqualTo("HERE​");
     }
 }

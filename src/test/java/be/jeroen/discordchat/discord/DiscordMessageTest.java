@@ -4,13 +4,8 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
-import java.util.Map;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.entry;
 
 class DiscordMessageTest {
 
@@ -21,28 +16,31 @@ class DiscordMessageTest {
                  "author": {"id": "20", "username": "alex", "global_name": "Alex"},
                  "member": {"nick": "Alexander"}}""");
 
-        assertEquals("10", message.channelId());
-        assertEquals("20", message.authorId());
-        assertEquals("Alexander", message.authorName());
-        assertEquals("hello", message.content());
-        assertFalse(message.fromBot());
-        assertTrue(message.isUserContent());
+        assertThat(message.channelId()).isEqualTo("10");
+        assertThat(message.authorId()).isEqualTo("20");
+        assertThat(message.authorName()).isEqualTo("Alexander");
+        assertThat(message.content()).isEqualTo("hello");
+        assertThat(message.fromBot()).isFalse();
+        assertThat(message.isUserContent()).isTrue();
     }
 
     @Test
     void prefersTheServerNicknameThenTheDisplayNameThenTheUsername() {
-        assertEquals("Nick", parse(withAuthor("{\"username\": \"user\", \"global_name\": \"Global\"}", "{\"nick\": \"Nick\"}")).authorName());
-        assertEquals("Global", parse(withAuthor("{\"username\": \"user\", \"global_name\": \"Global\"}", "{\"nick\": null}")).authorName());
-        assertEquals("user", parse(withAuthor("{\"username\": \"user\", \"global_name\": null}", null)).authorName());
+        assertThat(parse(withAuthor("{\"username\": \"user\", \"global_name\": \"Global\"}", "{\"nick\": \"Nick\"}")).authorName())
+                .isEqualTo("Nick");
+        assertThat(parse(withAuthor("{\"username\": \"user\", \"global_name\": \"Global\"}", "{\"nick\": null}")).authorName())
+                .isEqualTo("Global");
+        assertThat(parse(withAuthor("{\"username\": \"user\", \"global_name\": null}", null)).authorName())
+                .isEqualTo("user");
     }
 
     @Test
     void marksBotsAndWebhooks() {
-        assertTrue(parse("{\"content\": \"x\", \"author\": {\"id\": \"1\", \"username\": \"b\", \"bot\": true}}").fromBot());
+        assertThat(parse("{\"content\": \"x\", \"author\": {\"id\": \"1\", \"username\": \"b\", \"bot\": true}}").fromBot()).isTrue();
 
         DiscordMessage webhookMessage = parse("{\"content\": \"x\", \"webhook_id\": \"55\", \"author\": {\"id\": \"55\", \"username\": \"[Creative] Steve\"}}");
-        assertTrue(webhookMessage.fromBot());
-        assertEquals("55", webhookMessage.webhookId());
+        assertThat(webhookMessage.fromBot()).isTrue();
+        assertThat(webhookMessage.webhookId()).isEqualTo("55");
     }
 
     @Test
@@ -53,25 +51,25 @@ class DiscordMessageTest {
                  "attachments": [{"filename": "cat.png"}, {}],
                  "sticker_items": [{"id": "9"}]}""");
 
-        assertEquals(Map.of("5", "Sammy"), message.mentionNames());
-        assertEquals(List.of("cat.png", "attachment"), message.attachmentNames());
-        assertTrue(message.hasSticker());
+        assertThat(message.mentionNames()).containsExactly(entry("5", "Sammy"));
+        assertThat(message.attachmentNames()).containsExactly("cat.png", "attachment");
+        assertThat(message.hasSticker()).isTrue();
     }
 
     @Test
     void treatsRepliesAsUserContentButNotSystemMessages() {
-        assertTrue(parse("{\"type\": 19, \"content\": \"x\", \"author\": {\"id\": \"1\", \"username\": \"a\"}}").isUserContent());
-        assertFalse(parse("{\"type\": 7, \"content\": \"\", \"author\": {\"id\": \"1\", \"username\": \"a\"}}").isUserContent());
+        assertThat(parse("{\"type\": 19, \"content\": \"x\", \"author\": {\"id\": \"1\", \"username\": \"a\"}}").isUserContent()).isTrue();
+        assertThat(parse("{\"type\": 7, \"content\": \"\", \"author\": {\"id\": \"1\", \"username\": \"a\"}}").isUserContent()).isFalse();
     }
 
     @Test
     void handlesMissingFields() {
         DiscordMessage message = parse("{}");
-        assertEquals("", message.content());
-        assertEquals("unknown", message.authorName());
-        assertNull(message.authorId());
-        assertNull(message.nonce());
-        assertFalse(message.hasSticker());
+        assertThat(message.content()).isEmpty();
+        assertThat(message.authorName()).isEqualTo("unknown");
+        assertThat(message.authorId()).isNull();
+        assertThat(message.nonce()).isNull();
+        assertThat(message.hasSticker()).isFalse();
     }
 
     private static String withAuthor(String author, String member) {

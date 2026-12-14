@@ -2,23 +2,23 @@ package be.jeroen.discordchat.discord.rest;
 
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.assertj.core.api.Assertions.assertThat;
 
 class ResponseOutcomeTest {
 
     @Test
     void classifiesDiscordResponses() {
-        assertEquals(ResponseOutcome.DELIVERED, ResponseOutcome.of(204, "", false));
-        assertEquals(ResponseOutcome.RATE_LIMITED, ResponseOutcome.of(429, "{}", false));
-        assertEquals(ResponseOutcome.SERVER_ERROR, ResponseOutcome.of(502, "", false));
-        assertEquals(ResponseOutcome.REJECTED, ResponseOutcome.of(403, "{}", false));
+        assertThat(ResponseOutcome.of(204, "", false)).isEqualTo(ResponseOutcome.DELIVERED);
+        assertThat(ResponseOutcome.of(429, "{}", false)).isEqualTo(ResponseOutcome.RATE_LIMITED);
+        assertThat(ResponseOutcome.of(502, "", false)).isEqualTo(ResponseOutcome.SERVER_ERROR);
+        assertThat(ResponseOutcome.of(403, "{}", false)).isEqualTo(ResponseOutcome.REJECTED);
     }
 
     @Test
     void onlyBlamesTheUsernameWhenTheRequestHadOneAndDiscordNamedIt() {
         String usernameError = "{\"username\": [\"invalid\"]}";
-        assertEquals(ResponseOutcome.USERNAME_REFUSED, ResponseOutcome.of(400, usernameError, true));
-        assertEquals(ResponseOutcome.REJECTED, ResponseOutcome.of(400, usernameError, false));
-        assertEquals(ResponseOutcome.REJECTED, ResponseOutcome.of(400, "{\"content\": []}", true));
+        assertThat(ResponseOutcome.of(400, usernameError, true)).isEqualTo(ResponseOutcome.USERNAME_REFUSED);
+        assertThat(ResponseOutcome.of(400, usernameError, false)).isEqualTo(ResponseOutcome.REJECTED);
+        assertThat(ResponseOutcome.of(400, "{\"content\": []}", true)).isEqualTo(ResponseOutcome.REJECTED);
     }
 }
