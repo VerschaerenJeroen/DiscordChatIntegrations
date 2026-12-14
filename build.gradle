@@ -1,5 +1,6 @@
 plugins {
     id 'net.fabricmc.fabric-loom' version "${loom_version}"
+    id 'com.diffplug.spotless' version "${spotless_version}"
 }
 
 version = "${project.mod_version}+mc${project.minecraft_version}"
@@ -9,20 +10,50 @@ base {
     archivesName = project.archives_base_name
 }
 
+configurations {
+    mockitoAgent
+}
+
 dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
     implementation "net.fabricmc:fabric-loader:${project.loader_version}"
 
     testImplementation platform("org.junit:junit-bom:${project.junit_version}")
     testImplementation 'org.junit.jupiter:junit-jupiter'
+    testImplementation "org.mockito:mockito-core:${project.mockito_version}"
+    testImplementation "org.mockito:mockito-junit-jupiter:${project.mockito_version}"
+    testImplementation "org.assertj:assertj-core:${project.assertj_version}"
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    mockitoAgent("org.mockito:mockito-core:${project.mockito_version}") {
+        transitive = false
+    }
 }
 
 test {
     useJUnitPlatform()
     // Minecraft's logging writes a logs/ folder into the working directory; keep it out of the project root
     workingDir = layout.buildDirectory.dir('test-run').get().asFile
-    doFirst { workingDir.mkdirs() }
+    doFirst {
+        workingDir.mkdirs()
+        jvmArgs "-javaagent:${configurations.mockitoAgent.asPath}", '-Xshare:off'
+    }
+}
+
+spotless {
+    lineEndings = com.diffplug.spotless.LineEnding.UNIX
+    java {
+        target 'src/*/java/**/*.java'
+        removeUnusedImports()
+        leadingTabsToSpaces(4)
+        trimTrailingWhitespace()
+        endWithNewline()
+    }
+    groovyGradle {
+        target '*.gradle'
+        leadingTabsToSpaces(4)
+        trimTrailingWhitespace()
+        endWithNewline()
+    }
 }
 
 processResources {
