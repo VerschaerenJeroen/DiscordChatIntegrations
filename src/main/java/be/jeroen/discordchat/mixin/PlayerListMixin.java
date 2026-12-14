@@ -17,18 +17,18 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class PlayerListMixin {
     @Inject(method = "placeNewPlayer", at = @At("TAIL"))
     private void discordchat$onJoin(Connection connection, ServerPlayer player, CommonListenerCookie cookie, CallbackInfo callbackInfo) {
-        DiscordChat.bridge().toDiscord().onJoin(player);
+        DiscordChat.minecraftEvents().onJoin(player);
     }
 
     @Inject(method = "remove", at = @At("HEAD"))
     private void discordchat$onLeave(ServerPlayer player, CallbackInfo callbackInfo) {
-        DiscordChat.bridge().toDiscord().onLeave(player);
+        DiscordChat.minecraftEvents().onLeave(player);
     }
 
     @Inject(method = "broadcastChatMessage(Lnet/minecraft/network/chat/PlayerChatMessage;Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/network/chat/ChatType$Bound;)V",
             at = @At("HEAD"))
     private void discordchat$onChat(PlayerChatMessage message, ServerPlayer sender, ChatType.Bound chatType, CallbackInfo callbackInfo) {
-        DiscordChat.bridge().toDiscord().onChat(sender, message.signedContent());
+        DiscordChat.minecraftEvents().onChat(sender, message.signedContent());
     }
 
     @Inject(method = "broadcastChatMessage(Lnet/minecraft/network/chat/PlayerChatMessage;Lnet/minecraft/commands/CommandSourceStack;Lnet/minecraft/network/chat/ChatType$Bound;)V",
@@ -36,9 +36,9 @@ public abstract class PlayerListMixin {
     private void discordchat$onCommandChat(PlayerChatMessage message, CommandSourceStack sender, ChatType.Bound chatType, CallbackInfo callbackInfo) {
         ServerPlayer player = sender.getPlayer();
         if (player != null) {
-            DiscordChat.bridge().toDiscord().onChat(player, message.signedContent());
+            DiscordChat.minecraftEvents().onChat(player, message.signedContent());
         } else {
-            DiscordChat.bridge().toDiscord().onCommandChat(sender.getTextName(), message.signedContent());
+            DiscordChat.minecraftEvents().onCommandChat(sender.getTextName(), message.signedContent());
         }
     }
 }

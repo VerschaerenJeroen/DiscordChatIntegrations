@@ -1,57 +1,35 @@
 package be.jeroen.discordchat.bridge;
 
-import be.jeroen.discordchat.config.ModConfig;
 import be.jeroen.discordchat.discord.DiscordMessage;
-import be.jeroen.discordchat.discord.DiscordRest;
-import be.jeroen.discordchat.text.DiscordText;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 
+import java.util.Optional;
+import java.util.function.Supplier;
+
 final class DiscordToMinecraft {
-    private static final int MAX_TEXT_LENGTH = 256;
+    private final Supplier<Optional<BridgeConnection>> activeConnection;
+    private final Supplier<Optional<MinecraftServer>> runningServer;
 
-    private final DiscordBridge bridge;
-
-    DiscordToMinecraft(DiscordBridge bridge) {
-        this.bridge = bridge;
+    DiscordToMinecraft(Supplier<Optional<BridgeConnection>> activeConnection, Supplier<Optional<MinecraftServer>> runningServer) {
+        this.activeConnection = activeConnection;
+        this.runningServer = runningServer;
     }
 
     void onMessage(DiscordMessage message) {
-        MinecraftServer server = bridge.server();
-        DiscordRest rest = bridge.rest();
-        if (server == null || rest == null) return;
-        ModConfig config = bridge.config();
-        if (!config.discord.channelId.equals(message.channelId()) || !message.isUserContent()) return;
-
-        String chatLine;
-        if (message.fromBot()) {
-            if (!config.hasServerName() || rest.isOwnMessage(message.webhookId(), message.nonce())) return;
-            chatLine = otherServerLine(message, bridge.botUserId());
-        } else {
-            chatLine = discordUserLine(message);
-        }
-        if (chatLine == null) return;
-        Component component = Component.literal(chatLine);
-        server.execute(() -> server.getPlayerList().broadcastSystemMessage(component, false));
+        Optional<MinecraftServer> server = runningServer.get();
+        Optional<BridgeConnection> connection = activeConnection.get();
+        if (server.isEmpty() || connection.isEmpty()) return;
+        chatLineFor(message, connection.get()).ifPresent(line -> broadcast(server.get(), line));
     }
 
-    static String discordUserLine(DiscordMessage message) {
-        String text = shorten(DiscordText.cleanForMinecraft(DiscordText.toReadableText(message)));
-        if (text.isBlank()) return null;
-        return "§9[Discord] §f<" + DiscordText.cleanForMinecraft(message.authorName()) + "> " + text;
+    private static Optional<Component> chatLineFor(DiscordMessage message, BridgeConnection connection) {
+        if (!IncomingMessageFilter.shouldRelay(message, connection)) return Optional.empty();
+        if (message.fromBot()) return IncomingChatFormatter.otherServerLine(message, connection.botUserId());
+        return IncomingChatFormatter.discordUserLine(message);
     }
 
-    static String otherServerLine(DiscordMessage message, String botUserId) {
-        String text = shorten(DiscordText.cleanForMinecraft(DiscordText.fromBridgeMarkup(DiscordText.toReadableText(message))));
-        if (text.isBlank()) return null;
-        String author = DiscordText.cleanForMinecraft(message.authorName().replace("\u200B", ""));
-        boolean fromThisBot = message.webhookId() == null && botUserId != null && botUserId.equals(message.authorId());
-        if (fromThisBot && message.content().startsWith("\\[")) return "§7" + text;
-        boolean serverEvent = author.startsWith("[") && author.endsWith("]");
-        return "§7" + author + (serverEvent ? " " : ": ") + text;
-    }
-
-    private static String shorten(String text) {
-        return DiscordText.truncate(text, MAX_TEXT_LENGTH);
+    private static void broadcast(MinecraftServer server, Component line) {
+        server.execute(() -> server.getPlayerList().broadcastSystemMessage(line, false));
     }
 }

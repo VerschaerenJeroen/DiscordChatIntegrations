@@ -7,6 +7,13 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+
+import static be.jeroen.discordchat.util.JsonFields.arrayOrEmpty;
+import static be.jeroen.discordchat.util.JsonFields.booleanOrFalse;
+import static be.jeroen.discordchat.util.JsonFields.intOrDefault;
+import static be.jeroen.discordchat.util.JsonFields.objectOrNull;
+import static be.jeroen.discordchat.util.JsonFields.stringOrNull;
 
 public record DiscordMessage(
         String channelId,
@@ -23,61 +30,53 @@ public record DiscordMessage(
 
     public static final int TYPE_DEFAULT = 0;
     public static final int TYPE_REPLY = 19;
+    private static final String UNKNOWN_AUTHOR = "unknown";
+    private static final String UNNAMED_ATTACHMENT = "attachment";
 
     public boolean isUserContent() {
         return type == TYPE_DEFAULT || type == TYPE_REPLY;
     }
 
     public static DiscordMessage parse(JsonObject json) {
-        String webhookId = stringField(json, "webhook_id");
-        JsonObject author = objectField(json, "author");
-        boolean botAuthor = author != null && author.has("bot") && author.get("bot").getAsBoolean();
-
-        Map<String, String> mentions = new HashMap<>();
-        if (json.has("mentions")) {
-            for (JsonElement mentionElement : json.getAsJsonArray("mentions")) {
-                JsonObject user = mentionElement.getAsJsonObject();
-                mentions.put(stringField(user, "id"), displayName(objectField(user, "member"), user));
-            }
-        }
-
-        List<String> attachments = new ArrayList<>();
-        if (json.has("attachments")) {
-            for (JsonElement attachmentElement : json.getAsJsonArray("attachments")) {
-                String name = stringField(attachmentElement.getAsJsonObject(), "filename");
-                attachments.add(name == null ? "attachment" : name);
-            }
-        }
-
-        String content = stringField(json, "content");
+        String webhookId = stringOrNull(json, "webhook_id");
+        JsonObject author = objectOrNull(json, "author");
+        boolean botAuthor = author != null && booleanOrFalse(author, "bot");
         return new DiscordMessage(
-                stringField(json, "channel_id"),
-                json.has("type") ? json.get("type").getAsInt() : TYPE_DEFAULT,
+                stringOrNull(json, "channel_id"),
+                intOrDefault(json, "type", TYPE_DEFAULT),
                 webhookId,
-                stringField(json, "nonce"),
+                stringOrNull(json, "nonce"),
                 webhookId != null || botAuthor,
-                author == null ? null : stringField(author, "id"),
-                author == null ? "unknown" : displayName(objectField(json, "member"), author),
-                content == null ? "" : content,
-                mentions,
-                attachments,
-                json.has("sticker_items") && !json.getAsJsonArray("sticker_items").isEmpty());
+                author == null ? null : stringOrNull(author, "id"),
+                author == null ? UNKNOWN_AUTHOR : displayName(objectOrNull(json, "member"), author),
+                Objects.requireNonNullElse(stringOrNull(json, "content"), ""),
+                readMentionNames(json),
+                readAttachmentNames(json),
+                !arrayOrEmpty(json, "sticker_items").isEmpty());
+    }
+
+    private static Map<String, String> readMentionNames(JsonObject json) {
+        Map<String, String> mentionNames = new HashMap<>();
+        for (JsonElement mentionElement : arrayOrEmpty(json, "mentions")) {
+            JsonObject user = mentionElement.getAsJsonObject();
+            mentionNames.put(stringOrNull(user, "id"), displayName(objectOrNull(user, "member"), user));
+        }
+        return mentionNames;
+    }
+
+    private static List<String> readAttachmentNames(JsonObject json) {
+        List<String> attachmentNames = new ArrayList<>();
+        for (JsonElement attachmentElement : arrayOrEmpty(json, "attachments")) {
+            String fileName = stringOrNull(attachmentElement.getAsJsonObject(), "filename");
+            attachmentNames.add(Objects.requireNonNullElse(fileName, UNNAMED_ATTACHMENT));
+        }
+        return attachmentNames;
     }
 
     private static String displayName(JsonObject member, JsonObject user) {
-        String nick = member == null ? null : stringField(member, "nick");
-        if (nick != null) return nick;
-        String global = stringField(user, "global_name");
-        return global != null ? global : stringField(user, "username");
-    }
-
-    private static JsonObject objectField(JsonObject object, String key) {
-        JsonElement element = object.get(key);
-        return element != null && element.isJsonObject() ? element.getAsJsonObject() : null;
-    }
-
-    private static String stringField(JsonObject object, String key) {
-        JsonElement element = object.get(key);
-        return element == null || element.isJsonNull() ? null : element.getAsString();
+        String nickname = member == null ? null : stringOrNull(member, "nick");
+        if (nickname != null) return nickname;
+        String globalName = stringOrNull(user, "global_name");
+        return globalName != null ? globalName : stringOrNull(user, "username");
     }
 }

@@ -12,7 +12,7 @@ public abstract class ServerPlayerMixin {
     @ModifyExpressionValue(method = "die",
             at = @At(value = "INVOKE", target = "Lnet/minecraft/world/damagesource/CombatTracker;getDeathMessage()Lnet/minecraft/network/chat/Component;"))
     private Component discordchat$onDeath(Component deathMessage) {
-        DiscordChat.bridge().toDiscord().onDeath((ServerPlayer) (Object) this, deathMessage);
+        DiscordChat.minecraftEvents().onDeath((ServerPlayer) (Object) this, deathMessage);
         return deathMessage;
     }
 }

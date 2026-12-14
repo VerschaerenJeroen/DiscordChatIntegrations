@@ -1,62 +1,42 @@
 package be.jeroen.discordchat.bridge;
 
+import be.jeroen.discordchat.config.ConfigLoader;
 import be.jeroen.discordchat.config.ModConfig;
-import be.jeroen.discordchat.discord.DiscordGateway;
-import be.jeroen.discordchat.discord.DiscordRest;
 import net.minecraft.server.MinecraftServer;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
-import java.net.http.HttpClient;
 import java.nio.file.Path;
-import java.time.Duration;
+import java.util.Optional;
+
+import static be.jeroen.discordchat.util.ModLog.LOGGER;
 
 public final class DiscordBridge {
-    private static final Logger LOGGER = LoggerFactory.getLogger("DiscordChat");
-    private static final HttpClient HTTP_CLIENT = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(20)).build();
+    private static final long SHUTDOWN_FLUSH_TIMEOUT_MILLIS = 5000;
+    private static final long RELOAD_FLUSH_TIMEOUT_MILLIS = 2000;
 
     private final Path configFile;
-    private final MinecraftToDiscord toDiscord = new MinecraftToDiscord(this);
-    private final DiscordToMinecraft toMinecraft = new DiscordToMinecraft(this);
+    private final ConnectionFactory connectionFactory;
+    private final MinecraftToDiscord toDiscord;
+    private final DiscordToMinecraft toMinecraft;
 
     private volatile ModConfig config = new ModConfig();
-    private volatile DiscordRest rest;
-    private volatile DiscordGateway gateway;
+    private volatile BridgeConnection connection;
     private volatile MinecraftServer server;
     private volatile boolean stopping;
 
-    public DiscordBridge(Path configFile) {
+    public DiscordBridge(Path configFile, String userAgent) {
         this.configFile = configFile;
+        this.connectionFactory = new ConnectionFactory(userAgent);
+        this.toDiscord = new MinecraftToDiscord(this::activeConnection, this::isStopping);
+        this.toMinecraft = new DiscordToMinecraft(this::activeConnection, this::runningServer);
     }
 
     public MinecraftToDiscord toDiscord() {
         return toDiscord;
     }
 
-    ModConfig config() {
-        return config;
-    }
-
-    DiscordRest rest() {
-        return rest;
-    }
-
-    MinecraftServer server() {
-        return server;
-    }
-
-    boolean isStopping() {
-        return stopping;
-    }
-
-    String botUserId() {
-        DiscordGateway currentGateway = gateway;
-        return currentGateway == null ? null : currentGateway.botUserId();
-    }
-
     public boolean loadConfig() {
         try {
-            config = ModConfig.load(configFile);
+            config = ConfigLoader.load(configFile);
             return true;
         } catch (Exception exception) {
             LOGGER.error("Could not load {}, keeping the previous settings", configFile, exception);
@@ -75,58 +55,48 @@ public final class DiscordBridge {
         if (stopping) return;
         stopping = true;
         toDiscord.onServerStopped();
-        disconnect(5000);
+        disconnect(SHUTDOWN_FLUSH_TIMEOUT_MILLIS);
         server = null;
     }
 
     public boolean reload() {
         if (!loadConfig()) return false;
         synchronized (this) {
-            disconnect(2000);
+            disconnect(RELOAD_FLUSH_TIMEOUT_MILLIS);
             connect();
         }
         return true;
     }
 
     public String status() {
-        ModConfig currentConfig = config;
-        if (!currentConfig.hasBot() && !currentConfig.hasWebhook()) {
-            return "Not configured (edit config/discordchat.json, then /discordchat reload)";
-        }
-        DiscordGateway currentGateway = gateway;
-        String receiving;
-        if (currentGateway == null) receiving = "off";
-        else if (currentGateway.isReady()) receiving = "connected";
-        else if (currentGateway.failureReason() != null) receiving = "stopped. " + currentGateway.failureReason();
-        else receiving = "connecting / disconnected";
-        return "Receiving: " + receiving + " | Sending via: " + (currentConfig.hasWebhook() ? "webhook" : "bot");
+        return BridgeStatus.describe(config, activeConnection());
+    }
+
+    private Optional<BridgeConnection> activeConnection() {
+        return Optional.ofNullable(connection);
+    }
+
+    private Optional<MinecraftServer> runningServer() {
+        return Optional.ofNullable(server);
+    }
+
+    private boolean isStopping() {
+        return stopping;
     }
 
     private synchronized void connect() {
         if (stopping || server == null) return;
         ModConfig currentConfig = config;
-        if (!currentConfig.hasBot() && !currentConfig.hasWebhook()) {
+        if (!currentConfig.isConfigured()) {
             LOGGER.warn("Discord Chat Integration is not set up yet: fill in {}, then run /discordchat reload", configFile);
             return;
         }
-        ModConfig.Discord discord = currentConfig.discord;
-        rest = new DiscordRest(HTTP_CLIENT, discord.botToken, discord.channelId, discord.webhookUrl);
-        if (currentConfig.hasBot()) {
-            gateway = new DiscordGateway(HTTP_CLIENT, discord.botToken, toMinecraft::onMessage);
-            gateway.start();
-        } else {
-            LOGGER.info("No bot token/channel configured: only sending to Discord through the webhook");
-        }
+        connection = connectionFactory.open(currentConfig, toMinecraft::onMessage);
     }
 
     private synchronized void disconnect(long flushTimeoutMillis) {
-        if (gateway != null) {
-            gateway.stop();
-            gateway = null;
-        }
-        if (rest != null) {
-            rest.shutdown(flushTimeoutMillis);
-            rest = null;
-        }
+        BridgeConnection closingConnection = connection;
+        connection = null;
+        if (closingConnection != null) closingConnection.close(flushTimeoutMillis);
     }
 }
