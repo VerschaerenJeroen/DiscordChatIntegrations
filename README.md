@@ -213,12 +213,14 @@ The steps below use 26.5 as the example.
 4. **Dependency updates.** Copy one of the Fabric API rules in `renovate.json` and change both versions to 26.5.
    Without that rule, Renovate could move the folder to a Fabric API build for another Minecraft version.
 
-5. **README.** Add the version to the Minecraft badge at the top. The release script does not add rows for new
-   Minecraft versions to the table under [Download](#download), so add the new row after its first release.
+5. **README.** Add the version to the Minecraft badge at the top. The release script adds its rows to the table
+   under [Download](#download).
 
-6. **Release.** `./release.sh` finds the new folder by itself and creates a `v<mod version>+mc26.5` tag alongside the
-   others. The Release workflow marks the release for the newest Minecraft version as the latest, and the Modrinth
-   upload fills in the matching game versions.
+6. **Release.** Commit the new version, then run `./release.sh`. It finds the new folder by itself. If nothing but
+   chores changed since the last release, it releases only 26.5, as `v<mod version>+mc26.5` with the current mod
+   version, and leaves the other Minecraft versions alone. Otherwise it bumps the mod version and releases 26.5
+   alongside the others. The Release workflow marks the release for the newest Minecraft version as the latest, and
+   the Modrinth upload fills in the matching game versions.
 
 **Dropping a version** works the other way round: remove it from `settings.gradle`, delete its `versions/` folder
 and remove its rule from `renovate.json`. Conditions that only existed for that version can then become plain code;
@@ -246,14 +248,19 @@ To release, run the release script:
 
 The options can be combined, for example `./release.sh minor --notes notes.md`.
 
-It looks at the commits since the last release tag. Commits whose subject starts with `Chore:` are left out; if
-nothing else is left, there is nothing to release. Otherwise it:
+It looks at the commits since the last release tag. Commits whose subject starts with `Chore:` are left out. If
+anything else is left, it:
 
 1. bumps `mod_version` in `gradle.properties` and adds the new version to the table under [Download](#download),
 2. runs `./gradlew build` for every Minecraft version, and undoes the bump if it fails,
 3. commits `Release <version>` and creates one annotated tag `v<mod version>+mc<Minecraft version>` per Minecraft
    version, with one changelog line per commit subject, or the contents of the `--notes` file,
 4. asks once before pushing the commit and the tags.
+
+If only chores are left, it releases the Minecraft versions that have no release of the current `mod_version` yet,
+such as a newly added one, without bumping `mod_version`. It adds their rows to the table, commits
+`Release <version> for Minecraft <versions>` and tags only those versions. If every version already has that release,
+there is nothing to release. `patch`, `minor` and `major` are refused then, because there is nothing to bump.
 
 **Release notes.** By default the notes list the commit subjects, which are written for developers. For a release
 that server owners should read carefully, write the notes in a file and pass it with `--notes`. `{version}` and
